@@ -16,19 +16,22 @@
     "pruefen": "vitest run && astro build && node pruefe-gate.mjs && astro preview stop && astro preview --port 4412 --background && node tools/smoketest.mjs http://localhost:4412 && node tools/pruefe-barrierefreiheit.mjs http://localhost:4412"
   },
   "dependencies": {
-    "@fontsource/barlow-semi-condensed": "^5.3.0",
-    "@fontsource/ibm-plex-mono": "^5.3.0",
-    "@tailwindcss/vite": "^4.3.3",
-    "astro": "^7.3.8",
-    "docx": "^9.10.0",
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.2",
+    "docx": "^9.18.0",
     "pdf-lib": "^1.17.1",
-    "tailwindcss": "^4.3.3",
-    "vanilla-cookieconsent": "^3.1.0"
+    "tailwindcss": "^4.3.5",
+    "vanilla-cookieconsent": "^3.3.1"
   },
   "devDependencies": {
-    "axe-core": "^4.14.0",
-    "playwright-core": "^1.64.0",
-    "typescript": "^7.0.2",
-    "vitest": "^5.0.3"
+    "axe-core": "^4.14.1",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "css-what": "8.1.0"
   }
 }
