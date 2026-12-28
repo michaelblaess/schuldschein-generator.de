@@ -69,7 +69,7 @@ pruefe(anGoogle.length === 0, `nach Ablehnen weiterhin kein Request an Google ($
 pruefe((await gaCookies()).length === 0, 'nach Ablehnen kein _ga-Cookie');
 
 // Auch ein Seitenwechsel darf die Ablehnung nicht vergessen.
-await seite.goto(`${BASIS}/faq/`, { waitUntil: 'networkidle' });
+await seite.goto(`${BASIS}/fragen/`, { waitUntil: 'networkidle' });
 await seite.waitForTimeout(800);
 pruefe(anGoogle.length === 0, 'auch auf der naechsten Seite kein Request an Google');
 pruefe(!(await seite.locator('#cc-main .cm').isVisible()), 'Banner bleibt nach der Entscheidung weg');
@@ -97,6 +97,17 @@ pruefe(
   await seite2.evaluate(() => window.dataLayer?.some(
     (e) => 'consent' === e[0] && 'update' === e[1] && 'granted' === e[2]?.analytics_storage)),
   'Consent Mode wurde auf granted aktualisiert');
+
+// --- widerrufen ----------------------------------------------------------
+// Bis zum 28.12.2026 blieben die _ga-Cookies stehen und das geladene gtag.js lief weiter
+const neuGeladen = seite2.waitForEvent('load', { timeout: 10000 }).then(() => true, () => false);
+await seite2.locator('[data-einwilligung-oeffnen]').first().click();
+await seite2.locator('#cc-main .pm').getByRole('button', { name: /Nur das Nötigste|Essentials only/ }).click();
+pruefe(await neuGeladen, 'nach dem Widerruf laedt die Seite neu');
+anGoogle2.length = 0;
+await seite2.waitForTimeout(1500);
+pruefe(!(await frisch.cookies()).some((c) => c.name.startsWith('_ga')), 'nach dem Widerruf sind die _ga-Cookies weg');
+pruefe(anGoogle2.length === 0, `nach dem Widerruf kein Request an Google (${anGoogle2.length})`);
 
 // --- Einstellungen-Dialog, aufgeklappt ------------------------------------
 // Michael fand am 16.08.2026 im Browser, dass die Cookie-Tabelle an den runden

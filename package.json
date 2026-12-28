@@ -11,6 +11,7 @@
     "gate": "node pruefe-gate.mjs",
     "smoke": "node tools/smoketest.mjs",
     "a11y": "node tools/pruefe-barrierefreiheit.mjs",
+    "csp": "node pruefe-csp.mjs",
     "einwilligung": "node pruefe-einwilligung.mjs",
     "bilder": "node tools/erzeuge-bilder.mjs",
     "pruefen": "vitest run && astro build && node pruefe-gate.mjs && astro preview stop && astro preview --port 4412 --background && node tools/smoketest.mjs http://localhost:4412 && node tools/pruefe-barrierefreiheit.mjs http://localhost:4412"

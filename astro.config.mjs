@@ -1,9 +1,11 @@
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
+import csp from './csp.mjs';
 
 export default defineConfig({
   site: 'https://schuldschein-generator.de',
   output: 'static',
+  integrations: [csp()],
   trailingSlash: 'always',
   build: { format: 'directory' },
   // Astro 7 schneidet sonst Leerzeichen zwischen Inline-Elementen weg

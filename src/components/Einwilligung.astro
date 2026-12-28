@@ -89,6 +89,7 @@ const texte = {
     const stand = () => {
       const erlaubt = CookieConsent.acceptedCategory('analytics');
       window.gtag('consent', 'update', { analytics_storage: erlaubt ? 'granted' : 'denied' });
+      window.__einwilligung.statistik = erlaubt;
       if (erlaubt) analyticsLaden();
     };
 
@@ -99,7 +100,8 @@ const texte = {
       },
       categories: {
         necessary: { enabled: true, readOnly: true },
-        analytics: {},
+        // Beim Widerruf die Cookies loeschen und neu laden, sonst laeuft das geladene gtag.js weiter
+        analytics: { autoClear: { cookies: [{ name: /^_ga/ }], reloadPage: true } },
       },
       language: {
         default: sprache,

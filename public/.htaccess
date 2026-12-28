@@ -25,8 +25,15 @@ ErrorDocument 404 /404.html
   <If "%{REQUEST_URI} =~ m#^/_astro/#">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </If>
-  Header set X-Content-Type-Options "nosniff"
-  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  # HSTS bewusst ohne includeSubDomains, die Subdomains sind nicht geprueft.
+  # INLINE_HASHES ersetzt csp.mjs beim Bauen durch die Pruefsummen aller Skripte im HTML.
+  # Nach jedem neuen Fremddienst: node pruefe-csp.mjs
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), camera=(), microphone=()"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' INLINE_HASHES https://www.googletagmanager.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; font-src 'self' data:; connect-src 'self' https://feedback.michaelblaess.de https://www.google.com/recaptcha/ https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; form-action 'self' https://feedback.michaelblaess.de; base-uri 'self'; object-src 'none'; frame-ancestors 'self'"
 </IfModule>
 
 # Zustandsdatei der FTP-Deploy-Action nicht ausliefern: sie listet jede Datei

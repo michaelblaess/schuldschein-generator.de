@@ -17,15 +17,15 @@ const ANALYTICS_EREIGNIS = {
 } as const;
 
 /**
- * Meldet ein Ereignis an Google Analytics, falls das Skript nach der Einwilligung geladen ist.
- * Ohne Einwilligung existiert `window.gtag` nicht, dann passiert nichts.
+ * Meldet ein Ereignis an Google Analytics, falls der Besucher der Statistik zugestimmt hat.
+ * `window.gtag` gibt es schon vor der Einwilligung (Consent Mode), es allein reicht als Prüfung nicht.
  * Es gehen bewusst keine Parameter mit: Der Dateiname enthält den Namen des Darlehensnehmers.
  * @param name Name des Ereignisses aus {@link ANALYTICS_EREIGNIS}.
  */
 function meldeEreignis(name: string): void {
-  const gtag = (window as unknown as { gtag?: (...argumente: unknown[]) => void }).gtag;
-  if (typeof gtag === 'function') {
-    gtag('event', name);
+  const fenster = window as unknown as { gtag?: (...argumente: unknown[]) => void; __einwilligung?: { statistik?: boolean } };
+  if (fenster.__einwilligung?.statistik) {
+    fenster.gtag?.('event', name);
   }
 }
 
