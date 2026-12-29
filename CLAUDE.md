@@ -6,7 +6,7 @@ Die Arbeitsregeln und der Aufbau stehen in `AGENTS.md`. Dort nachlesen, nicht hi
 
 - Neu gebaut im September 2026 (Branch `redesign`): Astro 7, Tailwind 4, eine Seite ohne Assistent im
   Überweisungsträger-Stil, Vorlagen, Rechtslage und Fragen als eigene Seiten, Deutsch und Englisch.
-- Entscheidungen und Begründungen: `docs/UMBAU.md`, `docs/design-vorschlaege/PLAN.md`.
+- Entscheidungen und Begründungen: `docs/UMBAU.md`.
 - Rechtliche Aussagen stammen aus `docs/recherche-rechtslage.md` (Stand 18.09.2026).
 
 ## Vor jedem Deploy

@@ -26,3 +26,6 @@ build/
 
 # Rechnerlokale Claude-Einstellungen
 .claude/settings.local.json
+
+# Interne Plaene bleiben lokal
+*PLAN*.md
