@@ -20,6 +20,7 @@ const T = de
       urteileText: 'Jede Entscheidung im Volltext geöffnet und geprüft. Neueste zuerst.',
       tabelle: 'Basiszinssatz laut',
       bundesbank: 'Bundesbank',
+      abgerufen: 'abgerufen am',
       ab: 'Gültig ab',
       satz: 'Basiszins',
       quelle: 'Bundesgerichte über das amtliche Portal rechtsinformationen.bund.de (Testphase), Oberlandesgerichte NRW über nrwe.justiz.nrw.de.',
@@ -35,6 +36,7 @@ const T = de
       urteileText: 'Every decision opened and checked in full. Newest first.',
       tabelle: 'German base rate according to the',
       bundesbank: 'Bundesbank',
+      abgerufen: 'retrieved on',
       ab: 'Valid from',
       satz: 'Base rate',
       quelle: 'Federal courts via the official portal rechtsinformationen.bund.de (test phase), North Rhine-Westphalia courts via nrwe.justiz.nrw.de. All decisions are in German.',
@@ -66,7 +68,7 @@ const urteile = [...URTEILE].sort((a, b) => b.datum.localeCompare(a.datum));
           {th.absaetze[sprache].map((a) => <p set:html={a} />)}
           {th.basiszinsTabelle && (
             <table class="zins-tabelle">
-              <caption>{T.tabelle} <a href={BASISZINS.quelle}>{T.bundesbank}</a></caption>
+              <caption>{T.tabelle} <a href={BASISZINS.quelle}>{T.bundesbank}</a>, {T.abgerufen} {BASISZINS.geprueft}</caption>
               <thead><tr><th scope="col">{T.ab}</th><th scope="col">{T.satz}</th></tr></thead>
               <tbody>{BASISZINS.verlauf.map((z) => <tr><td>{z.ab}</td><td>{fmt(z.prozent)}</td></tr>)}</tbody>
             </table>

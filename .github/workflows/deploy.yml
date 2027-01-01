@@ -46,6 +46,9 @@ jobs:
       - name: Livegang-Gate
         run: node pruefe-gate.mjs
 
+      - name: Basiszins gehoert zum laufenden Halbjahr
+        run: node tools/pruefe-basiszins.mjs --datum
+
       - name: Deploy via FTPS
         # Auf den Commit gepinnt: die Action bekommt die FTP-Zugangsdaten, ein Tag liesse sich verschieben
         uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0

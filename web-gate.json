@@ -6,7 +6,7 @@
     "de": ["impressum", "datenschutz"],
     "en": ["en/legal-notice", "en/privacy"]
   },
-  "copyright": "© 2026 Michael Blaess",
+  "copyright": "© {jahr} Michael Blaess",
   "zaehlung": true,
   "themeToggleKennung": "theme-toggle"
 }

@@ -9,6 +9,7 @@
     "preview": "astro preview",
     "test": "vitest run",
     "gate": "node pruefe-gate.mjs",
+    "basiszins": "node tools/pruefe-basiszins.mjs",
     "smoke": "node tools/smoketest.mjs",
     "a11y": "node tools/pruefe-barrierefreiheit.mjs",
     "csp": "node pruefe-csp.mjs",

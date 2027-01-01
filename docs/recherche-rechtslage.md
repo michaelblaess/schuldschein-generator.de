@@ -51,10 +51,11 @@ Hinweise zu den Quellen:
 - Der Schuldner kommt in Verzug, wenn er auf eine Mahnung nach Fälligkeit nicht leistet. Einer Mahnung bedarf es nicht, wenn für die Leistung eine Zeit nach dem Kalender bestimmt ist. Quelle: [§ 286 Abs. 1 und 2 BGB](https://www.gesetze-im-internet.de/bgb/__286.html)
 - Der Verzugszinssatz beträgt für das Jahr fünf Prozentpunkte über dem Basiszinssatz (neun Prozentpunkte gelten nur für Entgeltforderungen, an denen kein Verbraucher beteiligt ist). Quelle: [§ 288 Abs. 1 und 2 BGB](https://www.gesetze-im-internet.de/bgb/__288.html)
 - Der Basiszinssatz verändert sich zum 1. Januar und 1. Juli jedes Jahres, die Deutsche Bundesbank gibt ihn bekannt. Quelle: [§ 247 BGB](https://www.gesetze-im-internet.de/bgb/__247.html)
-- **Aktueller Wert:** 1,52 % seit 01.07.2026 (vorher 1,27 %, siehe Tabelle). Daraus ergibt sich ein Verzugszins unter Privatleuten von derzeit 6,52 % pro Jahr. Quelle: [Deutsche Bundesbank, Basiszinssatz nach § 247 BGB](https://www.bundesbank.de/de/bundesbank/organisation/agb-und-regelungen/basiszinssatz-607820)
+- **Aktueller Wert:** 2,02 % seit 01.01.2027 (vorher 1,52 %, siehe Tabelle). Daraus ergibt sich ein Verzugszins unter Privatleuten von derzeit 7,02 % pro Jahr. Quelle: [Deutsche Bundesbank, Basiszinssatz nach § 247 BGB](https://www.bundesbank.de/de/bundesbank/organisation/agb-und-regelungen/basiszinssatz-607820)
 
 | Gültig ab | Basiszinssatz |
 |---|---|
+| 01.01.2027 | 2,02 % |
 | 01.07.2026 | 1,52 % |
 | 01.01.2026 | 1,27 % |
 | 01.07.2025 | 1,27 % |
@@ -191,7 +192,7 @@ Alle Entscheidungen wurden am 18.09.2026 im Volltext unter der angegebenen URL g
 
 ## 3. Aktuelle Änderungen 2024 bis 2026
 
-- **Basiszinssatz und damit Verzugszins** sind deutlich gesunken: von 3,37 % (ab 01.07.2024) auf 1,52 % (ab 01.07.2026). Verzugszins unter Privatleuten damit derzeit 6,52 %. Quelle: [Deutsche Bundesbank](https://www.bundesbank.de/de/bundesbank/organisation/agb-und-regelungen/basiszinssatz-607820)
+- **Basiszinssatz und damit Verzugszins** sind von 3,37 % (ab 01.07.2024) auf 1,27 % (ab 01.07.2025) gesunken und seitdem wieder gestiegen, auf 1,52 % (ab 01.07.2026) und 2,02 % (ab 01.01.2027). Verzugszins unter Privatleuten damit derzeit 7,02 %. Quelle: [Deutsche Bundesbank](https://www.bundesbank.de/de/bundesbank/organisation/agb-und-regelungen/basiszinssatz-607820)
 - **Schenkungsteuer bei zinsgünstigen Darlehen:** BFH, Urteil vom 31.07.2024, II R 20/22: Der Zinsvorteil ist mit dem marktüblichen Zins zu bemessen, wenn dieser feststeht, nicht pauschal mit 5,5 %. Der Gesetzeswortlaut von § 15 BewG ist unverändert. Quellen: [BFH](https://www.bundesfinanzhof.de/en/entscheidungen/entscheidungen-online/decision-detail/STRE202410203/), [§ 15 BewG](https://www.gesetze-im-internet.de/bewg/__15.html)
 - **Neues Verbraucherkreditrecht ab 20.11.2026:** "Gesetz zur Umsetzung der Richtlinie (EU) 2023/2225 über Verbraucherkreditverträge und zur Regelung der Förderung klimaneutraler Mobilität" vom 12.05.2026, BGBl. 2026 I Nr. 139, verkündet am 18.05.2026. Es tritt im Wesentlichen am 20.11.2026 in Kraft. Der neue § 491 Abs. 2 BGB lautet: "Allgemein-Verbraucherdarlehensverträge sind Darlehensverträge zwischen einem Unternehmer als Darlehensgeber und einem Verbraucher als Darlehensnehmer." Das Wort "entgeltliche" entfällt, damit fallen künftig auch zinslose Kredite von Unternehmern darunter. **Für Darlehen zwischen zwei Privatleuten ändert sich dadurch nichts**, weil weiterhin ein Unternehmer als Darlehensgeber vorausgesetzt ist. Quellen: [BGBl. 2026 I Nr. 139 (Regelungstext, PDF)](https://www.recht.bund.de/bgbl/1/2026/139/regelungstext.pdf?__blob=publicationFile&v=1), [Bundesregierung](https://www.bundesregierung.de/breg-de/aktuelles/schutz-kreditvertraege-2382528)
 - **Angrenzend, steuerlich:** BFH, Urteil vom 24.03.2026, VIII R 30/24 (Änderung der Rechtsprechung): Wird beim privaten Verkauf eines Vermögensgegenstands (im Fall ein Grundstück an die Tochter) der Kaufpreis zinslos in Raten gestundet, ist von einer unentgeltlichen Stundung auszugehen, es fehlt dann an steuerpflichtigen Kapitalerträgen nach § 20 Abs. 1 Nr. 7 EStG. Das betrifft die Kaufpreisstundung, nicht unmittelbar das Darlehen. Quelle: https://testphase.rechtsinformationen.bund.de/v1/case-law/STRE202610115.html
