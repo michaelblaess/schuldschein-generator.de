@@ -241,7 +241,7 @@ pruefe(qPdf.suggestedFilename() === 'Quittung_Jonas-Kern.pdf', 'Quittung als PDF
 pruefe(await seite.evaluate(() => localStorage.length === 0), 'Quittung speichert nichts');
 
 // Jede Seite laedt, der Weg ins Impressum ist ein Klick
-for (const p of ['/vorlagen/', '/quittung/', '/en/receipt/', '/rechtslage/', '/fragen/', '/impressum/', '/datenschutz/', '/nutzungsbedingungen/',
+for (const p of ['/vorlagen/', '/quittung/', '/en/receipt/', '/news/', '/en/news/', '/rechtslage/', '/fragen/', '/impressum/', '/datenschutz/', '/nutzungsbedingungen/',
   '/ueber/', '/en/templates/', '/en/law/', '/en/faq/', '/en/about/', '/en/legal-notice/', '/en/privacy/', '/en/terms/', '/feedback/', '/en/feedback/']) {
   const antwort = await seite.goto(`${basis}${p}`, { waitUntil: 'networkidle' });
   pruefe(antwort?.status() === 200, `${p} liefert 200`);

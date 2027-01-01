@@ -1,0 +1,33 @@
+---
+import { formatiereTag, leseIso, type Tag } from '../lib/datum';
+import { PFADE, type Sprache } from '../lib/i18n';
+import { NEWS } from '../lib/news';
+
+interface Props {
+  sprache: Sprache;
+}
+const { sprache } = Astro.props;
+const T = sprache === 'de'
+  ? { titel: 'News und Updates', lead: 'Hier findest Du News, Updates und wichtige Ankündigungen zum Schuldschein-Generator.', neu: 'Neue Features', behoben: 'Behobene Fehler', fehlt: 'Fehlt Dir etwas?', schreib: 'Schreib mir' }
+  : { titel: 'News and updates', lead: 'News, updates and important announcements about the Schuldschein-Generator.', neu: 'New features', behoben: 'Fixed bugs', fehlt: 'Is something missing?', schreib: 'Write to me' };
+---
+<h1 class="seite-titel">{T.titel}</h1>
+<p class="lead breit">{T.lead}</p>
+{NEWS.map((m) => (
+  <article class="meldung">
+    <h2 id={m.datum}>
+      <time datetime={m.datum}>{formatiereTag(leseIso(m.datum) as Tag, sprache)}</time>
+      {m.version && <span>Version {m.version}</span>}
+    </h2>
+    <p>{m.text[sprache]}</p>
+    <div class="spalten-news">
+      {([[T.neu, m.neu], [T.behoben, m.behoben]] as const).map(([titel, punkte]) => punkte && (
+        <section>
+          <h3>{titel}</h3>
+          <ul>{punkte[sprache].map((p) => <li>{p}</li>)}</ul>
+        </section>
+      ))}
+    </div>
+  </article>
+))}
+<p>{T.fehlt} <a href={PFADE.feedback[sprache]}>{T.schreib}</a></p>

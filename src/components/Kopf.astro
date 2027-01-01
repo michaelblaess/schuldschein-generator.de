@@ -12,6 +12,8 @@ const menue: { schluessel: SeitenSchluessel; text: string }[] = [
   { schluessel: 'vorlagen', text: t(sprache, 'nav.vorlagen') },
   { schluessel: 'rechtslage', text: t(sprache, 'nav.rechtslage') },
   { schluessel: 'fragen', text: t(sprache, 'nav.fragen') },
+  // Unter 900 px reicht der Platz nicht, dort steht der Punkt nur im Fuss
+  { schluessel: 'news', text: t(sprache, 'nav.news') },
 ];
 const andere = gegenstueck(seite ?? 'start', sprache);
 ---
@@ -24,7 +26,7 @@ const andere = gegenstueck(seite ?? 'start', sprache);
     <div class="rechts">
       <nav class="hauptnav" aria-label={t(sprache, 'nav.haupt')}>
         {menue.map((m) => (
-          <a href={PFADE[m.schluessel][sprache]} aria-current={m.schluessel === seite ? 'page' : undefined}>{m.text}</a>
+          <a class={m.schluessel === 'news' ? 'nur-breit' : undefined} href={PFADE[m.schluessel][sprache]} aria-current={m.schluessel === seite ? 'page' : undefined}>{m.text}</a>
         ))}
         <a href={andere} hreflang={sprache === 'de' ? 'en' : 'de'} lang={sprache === 'de' ? 'en' : 'de'}>
           <span aria-hidden="true">{t(sprache, 'nav.andereSprache')}</span>

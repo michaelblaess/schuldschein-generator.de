@@ -10,6 +10,7 @@ const QUELLEN: Record<SeitenSchluessel, string[]> = {
   quittung: ['src/pages/quittung', 'src/pages/en/receipt', 'src/components/QuittungSeite.astro', 'src/lib/texte-quittung.ts', 'src/scripts/quittung.ts'],
   rechtslage: ['src/pages/rechtslage', 'src/pages/en/law', 'src/components/RechtslageSeite.astro', 'src/lib/rechtslage.ts', 'src/lib/basiszins.ts'],
   fragen: ['src/pages/fragen', 'src/pages/en/faq', 'src/components/FragenSeite.astro', 'src/lib/fragen.ts'],
+  news: ['src/pages/news', 'src/pages/en/news', 'src/components/NewsSeite.astro', 'src/lib/news.ts'],
   ueber: ['src/pages/ueber', 'src/pages/en/about', 'src/components/UeberSeite.astro'],
   impressum: ['src/pages/impressum', 'src/pages/en/legal-notice', 'src/lib/recht.ts'],
   datenschutz: ['src/pages/datenschutz', 'src/pages/en/privacy', 'src/lib/recht.ts'],

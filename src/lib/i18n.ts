@@ -2,7 +2,7 @@ export type Sprache = 'de' | 'en';
 
 export const SPRACHEN: Sprache[] = ['de', 'en'];
 
-export type SeitenSchluessel = 'start' | 'vorlagen' | 'quittung' | 'rechtslage' | 'fragen' | 'ueber' | 'impressum' | 'datenschutz' | 'nutzung' | 'feedback';
+export type SeitenSchluessel = 'start' | 'vorlagen' | 'quittung' | 'rechtslage' | 'fragen' | 'news' | 'ueber' | 'impressum' | 'datenschutz' | 'nutzung' | 'feedback';
 
 /** Adresse jeder Seite je Sprache. Die Sprache haengt an der Adresse, nicht an einem Speicher. */
 export const PFADE: Record<SeitenSchluessel, Record<Sprache, string>> = {
@@ -11,6 +11,7 @@ export const PFADE: Record<SeitenSchluessel, Record<Sprache, string>> = {
   quittung: { de: '/quittung/', en: '/en/receipt/' },
   rechtslage: { de: '/rechtslage/', en: '/en/law/' },
   fragen: { de: '/fragen/', en: '/en/faq/' },
+  news: { de: '/news/', en: '/en/news/' },
   ueber: { de: '/ueber/', en: '/en/about/' },
   impressum: { de: '/impressum/', en: '/en/legal-notice/' },
   datenschutz: { de: '/datenschutz/', en: '/en/privacy/' },
@@ -28,6 +29,7 @@ const TEXTE = {
     'nav.vorlagen': 'Vorlagen',
     'nav.rechtslage': 'Rechtslage',
     'nav.fragen': 'Fragen',
+    'nav.news': 'News',
     'nav.andereSprache': 'EN',
     'nav.andereSpracheLang': 'English',
     'nav.haupt': 'Hauptnavigation',
@@ -67,6 +69,7 @@ const TEXTE = {
     'nav.vorlagen': 'Templates',
     'nav.rechtslage': 'The law',
     'nav.fragen': 'FAQ',
+    'nav.news': 'News',
     'nav.andereSprache': 'DE',
     'nav.andereSpracheLang': 'Deutsch',
     'nav.haupt': 'Main navigation',

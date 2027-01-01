@@ -301,6 +301,17 @@
   /* Rechtstexte */
   .rechtstext { max-width: 72ch; }
   .rechtstext h2 { font-size: 22px; margin: 28px 0 6px; font-weight: 700; }
+
+  /* News: je Tag ein Abschnitt, das Datum als rotes Band */
+  .meldung { margin: 28px 0 32px; }
+  .meldung h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; background: var(--rot); color: var(--auf-rot); padding: 8px 16px; margin: 0 0 14px; font-size: 24px; font-weight: 700; }
+  .meldung h2 span { font-size: 17px; font-weight: 600; }
+  .meldung > p { margin: 0 0 16px; }
+  .spalten-news { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px 24px; }
+  .spalten-news section { background: var(--weiss); border: 1px solid var(--linie); padding: 14px 18px 16px; }
+  .spalten-news h3 { margin: 0 0 8px; font-size: 20px; font-weight: 700; }
+  .spalten-news ul { list-style: disc; margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+  .spalten-news li { text-wrap: pretty; }
   .rechtstext p { margin: 0 0 10px; }
   .rechtstext ul { list-style: disc; padding-left: 22px; margin: 0 0 10px; }
 
@@ -352,6 +363,11 @@
 @media (max-width: 960px) {
   .spalten, .gruppen, .feedback-raster { grid-template-columns: 1fr; }
   .kurzfassung ul { grid-template-columns: 1fr; }
+}
+
+/* "News" steht im Kopf nur, wenn Platz ist, sonst im Fuss */
+@media (max-width: 900px) {
+  .hauptnav a.nur-breit { display: none; }
 }
 
 @media (max-width: 700px) {
