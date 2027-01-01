@@ -27,6 +27,8 @@ Live unter **[schuldschein-generator.de](https://schuldschein-generator.de)**, a
 - **Live-Vorschau** des Schuldscheins, kompakt oder ausführlich, mit Betrag in Worten (Deutsch und Englisch, samt Cent).
 - **PDF und Druck** direkt aus dem Browser. Das PDF enthält echten Text und echte Unterschriftslinien.
 - **Vorlagen** auf eigener Seite: kompakt, ausführlich, Ratenzahlung und Quittung, als PDF und Word, mit Vorschau.
+- **Quittung** für eine Rate oder die ganze Rückzahlung, auf eigener Seite ausgefüllt, als PDF oder gedruckt.
+- **Zinsen in Euro** und **Termine für den Kalender** als iCalendar-Datei, beides im Browser berechnet.
 - **Rechtslage**: Gesetz nach Themen und 12 Urteile, jedes am 18.09.2026 im Volltext geprüft, mit Aktenzeichen und Link.
 - **Häufige Fragen** mit der Grundlage jeder Antwort, zusätzlich als strukturierte Daten.
 - **Hell und dunkel**, folgt dem System, bis Du wählst.

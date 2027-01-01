@@ -2,12 +2,13 @@ export type Sprache = 'de' | 'en';
 
 export const SPRACHEN: Sprache[] = ['de', 'en'];
 
-export type SeitenSchluessel = 'start' | 'vorlagen' | 'rechtslage' | 'fragen' | 'ueber' | 'impressum' | 'datenschutz' | 'nutzung' | 'feedback';
+export type SeitenSchluessel = 'start' | 'vorlagen' | 'quittung' | 'rechtslage' | 'fragen' | 'ueber' | 'impressum' | 'datenschutz' | 'nutzung' | 'feedback';
 
 /** Adresse jeder Seite je Sprache. Die Sprache haengt an der Adresse, nicht an einem Speicher. */
 export const PFADE: Record<SeitenSchluessel, Record<Sprache, string>> = {
   start: { de: '/', en: '/en/' },
   vorlagen: { de: '/vorlagen/', en: '/en/templates/' },
+  quittung: { de: '/quittung/', en: '/en/receipt/' },
   rechtslage: { de: '/rechtslage/', en: '/en/law/' },
   fragen: { de: '/fragen/', en: '/en/faq/' },
   ueber: { de: '/ueber/', en: '/en/about/' },

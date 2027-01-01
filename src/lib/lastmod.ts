@@ -7,6 +7,7 @@ const GEMEINSAM = ['src/layouts', 'src/components/Kopf.astro', 'src/components/F
 const QUELLEN: Record<SeitenSchluessel, string[]> = {
   start: ['src/pages/index.astro', 'src/pages/en/index.astro', 'src/components/Generator.astro', 'src/lib/vertrag.ts', 'src/lib/texte-generator.ts', 'src/scripts'],
   vorlagen: ['src/pages/vorlagen', 'src/pages/en/templates', 'src/components/VorlagenSeite.astro', 'src/lib/vorlagen.ts', 'src/lib/vertrag.ts'],
+  quittung: ['src/pages/quittung', 'src/pages/en/receipt', 'src/components/QuittungSeite.astro', 'src/lib/texte-quittung.ts', 'src/scripts/quittung.ts'],
   rechtslage: ['src/pages/rechtslage', 'src/pages/en/law', 'src/components/RechtslageSeite.astro', 'src/lib/rechtslage.ts', 'src/lib/basiszins.ts'],
   fragen: ['src/pages/fragen', 'src/pages/en/faq', 'src/components/FragenSeite.astro', 'src/lib/fragen.ts'],
   ueber: ['src/pages/ueber', 'src/pages/en/about', 'src/components/UeberSeite.astro'],

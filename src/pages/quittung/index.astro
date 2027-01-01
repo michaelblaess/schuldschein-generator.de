@@ -1,0 +1,8 @@
+---
+import QuittungSeite from '../../components/QuittungSeite.astro';
+import Seite from '../../layouts/Seite.astro';
+import { QT } from '../../lib/texte-quittung';
+---
+<Seite sprache="de" seite="quittung" titel={QT.de.seitentitel} beschreibung={QT.de.beschreibung} mitLeiste>
+  <QuittungSeite sprache="de" />
+</Seite>

@@ -67,6 +67,21 @@ export function vergleiche(a: Tag, b: Tag): number {
 }
 
 /**
+ * Zählt die Kalendertage von a nach b, negativ, wenn b davor liegt.
+ */
+export function tageZwischen(a: Tag, b: Tag): number {
+  return Math.round((Date.UTC(b.jahr, b.monat - 1, b.tag) - Date.UTC(a.jahr, a.monat - 1, a.tag)) / 86_400_000);
+}
+
+/**
+ * Der Kalendertag, der um die angegebene Zahl von Tagen später liegt.
+ */
+export function plusTage(t: Tag, tage: number): Tag {
+  const d = new Date(Date.UTC(t.jahr, t.monat - 1, t.tag + tage));
+  return { jahr: d.getUTCFullYear(), monat: d.getUTCMonth() + 1, tag: d.getUTCDate() };
+}
+
+/**
  * Formatiert einen Tag für den Vertrag: "31.12.2027" oder "31 December 2027".
  */
 export function formatiereTag(t: Tag, sprache: Sprache): string {

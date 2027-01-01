@@ -1,14 +1,15 @@
-import { leseBetrag } from '../lib/betrag';
-import { heute, leseIso, vergleiche } from '../lib/datum';
+import { formatiereBetrag, leseBetrag } from '../lib/betrag';
+import { formatiereTag, heute, leseIso, vergleiche } from '../lib/datum';
 import { zeichneDokument } from '../lib/dokument-dom';
 import type { Sprache } from '../lib/i18n';
 import { istGueltigeIban } from '../lib/iban';
-import { ratenEinwand, type Rhythmus } from '../lib/raten';
+import { erzeugeKalender, type Termin } from '../lib/kalender';
+import { ratenEinwand, ratenplan, type Rhythmus } from '../lib/raten';
 import { GT } from '../lib/texte-generator';
 import { erzeugeVertrag, leereAngaben, type Angaben, type Auszahlung, type Fassung } from '../lib/vertrag';
-import { saeubere } from '../lib/zeichen';
 import { betragInWorten } from '../lib/zahlwort';
-import { leseZins } from '../lib/zins';
+import { leseZins, zinsenInCent } from '../lib/zins';
+import { dateiname, feld, gewaehlt, ladeHerunter, Pruefer, verbindeAusgabe, wert } from './formular';
 
 const SPEICHER = 'schuldschein-eingaben';
 
@@ -38,29 +39,6 @@ const TEXTFELDER = [
   'zeuge_name', 'zeuge_adresse', 'zeuge_geburt', 'zeuge_ausweis',
 ];
 
-function feld(id: string): HTMLInputElement {
-  return document.getElementById(id) as HTMLInputElement;
-}
-
-function wert(id: string): string {
-  return saeubere(feld(id)?.value ?? '').trim();
-}
-
-function gewaehlt(name: string): string {
-  return (document.querySelector(`input[name="${name}"]:checked`) as HTMLInputElement | null)?.value ?? '';
-}
-
-function zeigeFehler(id: string, text: string): void {
-  const f = feld(id);
-  const box = document.getElementById(`${id}-fehler`);
-  if (!f || !box) {
-    return;
-  }
-  f.setAttribute('aria-invalid', text ? 'true' : 'false');
-  box.textContent = text;
-  box.hidden = !text;
-}
-
 function sprich(s: Sprache): string {
   return s === 'de' ? 'de-DE' : 'en-GB';
 }
@@ -79,38 +57,9 @@ export function starteGenerator(): void {
   const merken = feld('merken');
   let letzteAngaben: Angaben = leereAngaben();
   let letzteFassung: Fassung = 'kompakt';
-  /** Felder mit einer Meldung. Sperrende Fehler ergaeben einen falschen Vertrag, Hinweise nicht. */
-  let auffaellig: { id: string; sperrt: boolean }[] = [];
-  const aktionsMeldung = document.getElementById('aktion-meldung');
-
-  const melde = (text: string) => {
-    if (aktionsMeldung) {
-      aktionsMeldung.textContent = text;
-      aktionsMeldung.hidden = !text;
-    }
-  };
-
-  const pruefe = (id: string, text: string, sperrt = true) => {
-    zeigeFehler(id, text);
-    if (text) {
-      auffaellig.push({ id, sperrt });
-    }
-  };
-
-  /** Springt zum ersten sperrenden Fehler, auch in einen zugeklappten Streifen. Gibt zurück, ob es weitergehen darf. */
-  const ohneFehler = (): boolean => {
-    const erster = auffaellig.find((f) => f.sperrt);
-    if (!erster) {
-      melde('');
-      return true;
-    }
-    const ziel = feld(erster.id);
-    ziel.closest('details')?.setAttribute('open', '');
-    ziel.focus();
-    ziel.scrollIntoView({ block: 'center' });
-    melde(`${g.meldungFehler}${g.angabe[erster.id]}`);
-    return false;
-  };
+  const pruefer = new Pruefer(g);
+  const pruefe = pruefer.pruefe.bind(pruefer);
+  let termine: Termin[] = [];
 
   const lade = () => {
     try {
@@ -158,8 +107,7 @@ export function starteGenerator(): void {
 
   const aktualisiere = () => {
     const a = leereAngaben();
-    auffaellig = [];
-    melde('');
+    pruefer.beginne();
     const heuteTag = heute();
     a.geber.name = wert('geber_name');
     a.geber.adresse = wert('geber_adresse');
@@ -208,6 +156,43 @@ export function starteGenerator(): void {
     a.zinssatz = leseZins(wert('zinssatz'));
     pruefe('zinssatz', a.zinssatz === 'unklar' ? g.fehlerZins : '');
 
+    // Zahlungen: daraus entstehen Zinsschaetzung und Kalendertermine
+    const einzeln = a.rhythmus === 'einmal';
+    const zahlungen = !a.cent || !a.zurueck
+      ? []
+      : einzeln
+        ? [{ nummer: 1, faellig: a.zurueck, cent: a.cent }]
+        : a.ersteRate ? ratenplan(a.cent, a.rhythmus, a.ersteRate, a.zurueck) : [];
+    const summe = (cent: number) => `${formatiereBetrag(cent, sprache)} EUR`;
+    const zinsBox = document.getElementById('zins-summe');
+    if (zinsBox) {
+      let text = '';
+      if (a.cent && a.zinssatz && a.zinssatz !== 'unklar') {
+        if (a.unbefristet && einzeln) {
+          text = g.zinsImJahr.replace('{z}', summe(Math.round((a.cent * a.zinssatz) / 100)));
+        } else if (zahlungen.length && vergleiche(zahlungen[0].faellig, heuteTag) > 0) {
+          const zinsen = zinsenInCent(a.cent, a.zinssatz, heuteTag, zahlungen);
+          const letzter = formatiereTag(zahlungen[zahlungen.length - 1].faellig, sprache);
+          text = g.zinsGesamt.replace('{z}', summe(zinsen)).replace('{d}', letzter).replace('{s}', summe(a.cent + zinsen));
+        }
+      }
+      zinsBox.textContent = text;
+    }
+    termine = zahlungen.map((z) => ({
+      tag: z.faellig,
+      titel: (einzeln ? g.terminEinmal : g.terminRate)
+        .replace('{n}', String(z.nummer)).replace('{g}', String(zahlungen.length)).replace('{b}', summe(z.cent)),
+      // Als Funktion, sonst wuerde ein "$&" im Namen als Muster gelesen
+      text: [
+        a.nehmer.name && a.geber.name ? g.terminText.replace('{n}', () => a.nehmer.name).replace('{g}', () => a.geber.name) : '',
+        a.zinssatz ? g.terminZinsen : '',
+      ].filter(Boolean).join(' '),
+    }));
+    const kalender = document.getElementById('kalender-block');
+    if (kalender) {
+      kalender.hidden = !termine.length;
+    }
+
     // IBAN
     for (const id of ['geber_iban', 'nehmer_iban']) {
       const iban = wert(id);
@@ -220,7 +205,7 @@ export function starteGenerator(): void {
     const setze = (schluessel: string, text: string) => {
       const el = document.querySelector(`[data-zusammenfassung="${schluessel}"]`);
       if (el) {
-        const falsch = auffaellig.some((f) => feld(f.id).closest('details') === el.closest('details'));
+        const falsch = pruefer.auffaellig.some((f) => feld(f.id).closest('details') === el.closest('details'));
         el.textContent = falsch ? g.pruefenKurz : text;
         el.classList.toggle('falsch', falsch);
       }
@@ -245,26 +230,7 @@ export function starteGenerator(): void {
     if (a.rhythmus !== 'einmal') {
       pflicht.push({ ok: !!a.ersteRate, name: g.pflicht.erste });
     }
-    const erledigt = pflicht.filter((p) => p.ok).length;
-    const fehlend = pflicht.filter((p) => !p.ok).map((p) => p.name);
-    const kaestchen = document.getElementById('fortschritt');
-    if (kaestchen) {
-      kaestchen.replaceChildren(...pflicht.map((_, i) => {
-        const k = document.createElement('span');
-        k.className = i < erledigt ? 'voll' : '';
-        return k;
-      }));
-      kaestchen.setAttribute('aria-valuemax', String(pflicht.length));
-      kaestchen.setAttribute('aria-valuenow', String(erledigt));
-    }
-    const titel = document.getElementById('stand-titel');
-    const text = document.getElementById('stand-text');
-    if (titel && text) {
-      const zuPruefen = auffaellig.map((f) => g.angabe[f.id]).join(', ');
-      const zahl = `${erledigt}${g.von}${pflicht.length}${g.pflichtangaben}`;
-      titel.textContent = zuPruefen ? `${g.pruefen}${zuPruefen}` : fehlend.length === 0 ? g.allesDa : zahl;
-      text.textContent = fehlend.length ? `${g.fehlt}${fehlend.join(', ')}` : zuPruefen ? zahl : g.jetzt;
-    }
+    pruefer.zeigeStand(pflicht);
 
     letzteFassung = (gewaehlt('fassung') || 'kompakt') as Fassung;
     letzteAngaben = a;
@@ -296,52 +262,17 @@ export function starteGenerator(): void {
     feld('geber_name').focus();
   });
 
-  document.getElementById('drucken')?.addEventListener('click', () => {
-    if (!ohneFehler()) {
-      return;
-    }
-    // Vor print() melden: der Dialog blockiert das Skript, bis er geschlossen ist
-    meldeEreignis(ANALYTICS_EREIGNIS.drucken);
-    window.print();
+  verbindeAusgabe({
+    pruefer, texte: g, titel: g.datei,
+    bausteine: () => erzeugeVertrag(letzteAngaben, letzteFassung, sprache),
+    name: () => dateiname(g.datei, letzteAngaben.nehmer.name),
+    gedruckt: () => meldeEreignis(ANALYTICS_EREIGNIS.drucken),
+    gespeichert: () => meldeEreignis(ANALYTICS_EREIGNIS.pdf),
   });
 
-  const pdfKnopf = document.getElementById('pdf') as HTMLButtonElement | null;
-  pdfKnopf?.addEventListener('click', async () => {
-    if (!ohneFehler()) {
-      return;
-    }
-    pdfKnopf.disabled = true;
-    pdfKnopf.textContent = pdfKnopf.dataset.laeuft ?? '';
-    try {
-      // Erst beim Klick laden: pdf-lib ist gross und wird nur hier gebraucht
-      const [{ erzeugePdf }, { ladeSchrift }] = await Promise.all([import('../lib/pdf'), import('../lib/pdf-schrift')]);
-      const bausteine = erzeugeVertrag(letzteAngaben, letzteFassung, sprache);
-      const bytes = await erzeugePdf(bausteine, g.datei, ladeSchrift);
-      const name = [g.datei, letzteAngaben.nehmer.name]
-        .filter(Boolean)
-        .join('_')
-        .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
-        .replace(/[^A-Za-z0-9_.-]+/g, '-')
-        .replace(/[_-]+$/, '');
-      const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${name}.pdf`;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-      meldeEreignis(ANALYTICS_EREIGNIS.pdf);
-    } catch (fehler) {
-      // Am Namen erkannt: Die Klasse steckt im nachgeladenen Teil
-      const zeichen = (fehler as { zeichen?: string[] }).zeichen;
-      melde(zeichen ? g.meldungZeichen.replace('{z}', zeichen.join(' ')) : g.meldungPdf);
-      console.warn('PDF nicht erstellt', fehler);
-    } finally {
-      pdfKnopf.disabled = false;
-      pdfKnopf.textContent = pdfKnopf.dataset.text ?? '';
+  document.getElementById('kalender')?.addEventListener('click', () => {
+    if (pruefer.ohneFehler() && termine.length) {
+      ladeHerunter(erzeugeKalender(termine), `${dateiname(g.kalenderDatei, letzteAngaben.nehmer.name)}.ics`, 'text/calendar;charset=utf-8');
     }
   });
 }
-

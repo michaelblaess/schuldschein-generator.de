@@ -1,0 +1,94 @@
+---
+import Dokument from './Dokument.astro';
+import Leiste from './Leiste.astro';
+import { t, type Sprache } from '../lib/i18n';
+import { GT } from '../lib/texte-generator';
+import { QT } from '../lib/texte-quittung';
+import { erzeugeQuittung, leereQuittung } from '../lib/vertrag';
+
+interface Props {
+  sprache: Sprache;
+}
+const { sprache } = Astro.props;
+const q = QT[sprache];
+const g = GT[sprache];
+---
+<h1 class="seite-titel nicht-drucken">{q.titel}</h1>
+<p class="lead nicht-drucken">{q.lead}</p>
+<div class="haftung nicht-drucken" role="note"><b>{t(sprache, 'haftung.kurz')}</b></div>
+
+<div class="arbeit" id="quittung" data-sprache={sprache}>
+  <div class="eingabe nicht-drucken">
+    <form class="beleg" id="beleg" aria-label={q.kopf} autocomplete="off" novalidate>
+      <div class="kopfzeile" aria-hidden="true"><span>{q.kopf}</span><span>{g.kopfRechts}</span></div>
+      <div class="personen">
+        <fieldset class="person-block">
+          <legend>{q.empfaenger}</legend>
+          <div class="feld"><label for="q_geber">{q.name}</label><input id="q_geber" required autocomplete="off" /></div>
+        </fieldset>
+        <fieldset class="person-block">
+          <legend>{q.zahler}</legend>
+          <div class="feld"><label for="q_nehmer">{q.name}</label><input id="q_nehmer" required autocomplete="off" /></div>
+        </fieldset>
+      </div>
+      <div class="reihe">
+        <div class="feld">
+          <label for="q_betrag">{q.betrag}</label>
+          <div class="betrag">
+            <input id="q_betrag" required inputmode="decimal" maxlength="14" autocomplete="off" aria-describedby="q_betrag-worte q_betrag-fehler" />
+            <span aria-hidden="true">EUR</span>
+          </div>
+          <div class="hilfe" id="q_betrag-worte" aria-live="polite"></div>
+          <div class="fehler" id="q_betrag-fehler" hidden></div>
+        </div>
+        <div class="feld">
+          <label for="q_tag">{q.tag}</label>
+          <input id="q_tag" type="date" required aria-describedby="q_tag-fehler" />
+          <div class="fehler" id="q_tag-fehler" hidden></div>
+        </div>
+      </div>
+      <div class="reihe">
+        <div class="feld">
+          <label for="q_vom">{q.vom}</label>
+          <input id="q_vom" type="date" required aria-describedby="q_vom-fehler" />
+          <div class="fehler" id="q_vom-fehler" hidden></div>
+        </div>
+      </div>
+      <div class="feld">
+        <span class="label" id="l-rest">{q.rest}</span>
+        <div class="wahl" role="radiogroup" aria-labelledby="l-rest">
+          <label><input type="radio" name="q_rest" value="getilgt" checked /><span>{q.getilgt}</span></label>
+          <label><input type="radio" name="q_rest" value="offen" /><span>{q.offen}</span></label>
+        </div>
+      </div>
+      <div class="feld nach-wahl" id="block-offen" hidden>
+        <label for="q_offen">{q.offenFeld}</label>
+        <div class="betrag">
+          <input id="q_offen" inputmode="decimal" maxlength="14" autocomplete="off" aria-describedby="q_offen-fehler" />
+          <span aria-hidden="true">EUR</span>
+        </div>
+        <div class="fehler" id="q_offen-fehler" hidden></div>
+      </div>
+      <label class="merken" id="block-zurueck">
+        <input type="checkbox" id="q_zurueck" />
+        <span>{q.zurueck}</span>
+      </label>
+    </form>
+    <button class="knopf-text" type="button" id="leeren">{q.leeren}</button>
+  </div>
+
+  <div class="ausgabe">
+    <section class="vorschau" aria-labelledby="h-vorschau">
+      <div class="vorschau-kopf nicht-drucken"><h2 id="h-vorschau">{q.vorschau}</h2></div>
+      <div id="dokument" aria-live="off"><Dokument bausteine={erzeugeQuittung(leereQuittung(), sprache)} modus="generator" /></div>
+      <p class="hilfe nicht-drucken" style="margin-top:12px">{q.unterschreiben}</p>
+    </section>
+  </div>
+</div>
+
+<Leiste sprache={sprache} />
+
+<script>
+  import { starteQuittung } from '../scripts/quittung';
+  starteQuittung();
+</script>

@@ -9,7 +9,9 @@ import { HOECHSTZAHL_RATEN, ratenEinwand, ratenplan } from '../src/lib/raten';
 import { alsText, erzeugeVertrag, leereAngaben, type Angaben } from '../src/lib/vertrag';
 import { betragInWorten } from '../src/lib/zahlwort';
 import { saeubere } from '../src/lib/zeichen';
-import { leseZins } from '../src/lib/zins';
+import { leseZins, zinsenInCent } from '../src/lib/zins';
+import { erzeugeKalender } from '../src/lib/kalender';
+import { erzeugeQuittung, leereQuittung } from '../src/lib/vertrag';
 
 describe('leseBetrag', () => {
   it.each([
@@ -134,6 +136,56 @@ describe('leseZins', () => {
     for (const e of ['zwei', '5,5,5', '100', '-1', '1e1', '0x10', '0,0001', '2-3']) {
       expect(leseZins(e)).toBe('unklar');
     }
+  });
+});
+
+describe('zinsenInCent', () => {
+  const tag = (jahr: number, monat = 1) => ({ jahr, monat, tag: 1 });
+  it('ein Jahr 5 % auf 10.000 EUR sind 500 EUR', () => {
+    expect(zinsenInCent(1_000_000, 5, tag(2027), [{ faellig: tag(2028), cent: 1_000_000 }])).toBe(50_000);
+  });
+  it('verzinst bei Raten nur den offenen Rest und ohne Zinseszins', () => {
+    // 10.000 EUR im ersten, 5.000 EUR im zweiten Jahr (366 Tage)
+    const plan = [{ faellig: tag(2028), cent: 500_000 }, { faellig: tag(2029), cent: 500_000 }];
+    expect(zinsenInCent(1_000_000, 5, tag(2027), plan)).toBe(50_000 + Math.round((500_000 * 5 * 366) / 36_500));
+    expect(zinsenInCent(1_000_000, 10, tag(2026), [{ faellig: tag(2028), cent: 1_000_000 }])).toBe(200_000);
+  });
+});
+
+describe('erzeugeKalender', () => {
+  const ics = erzeugeKalender([
+    { tag: { jahr: 2027, monat: 12, tag: 31 }, titel: 'Rate 1 von 2: 1.250,00 EUR', text: 'M\u00fcller, Jonas; zahlt\\\nan Anna' + ' \u00e4'.repeat(60) },
+  ], new Date('2027-01-01T10:00:00Z'));
+  it('ganzt\u00e4gig, Ende am Folgetag auch \u00fcber den Jahreswechsel', () => {
+    expect(ics).toContain('DTSTART;VALUE=DATE:20271231\r\nDTEND;VALUE=DATE:20280101\r\n');
+    expect(ics).toContain('DTSTAMP:20270101T100000Z');
+  });
+  it('maskiert und faltet nach h\u00f6chstens 75 Bytes', () => {
+    expect(ics).toContain('SUMMARY:Rate 1 von 2: 1.250\\,00 EUR');
+    expect(ics.replace(/\r\n /g, '')).toContain('M\u00fcller\\, Jonas\\; zahlt\\\\\\nan Anna');
+    for (const zeile of ics.split('\r\n')) {
+      expect(new TextEncoder().encode(zeile).length).toBeLessThanOrEqual(75);
+    }
+  });
+});
+
+describe('erzeugeQuittung', () => {
+  const basis = { ...leereQuittung(), empfaenger: 'Anna Berger', zahler: 'Jonas Kern', cent: 25_000, gezahltAm: { jahr: 2027, monat: 3, tag: 1 }, darlehenVom: { jahr: 2026, monat: 9, tag: 18 } };
+  it('alles bezahlt', () => {
+    const text = alsText(erzeugeQuittung({ ...basis, scheinZurueck: true }, 'de'));
+    expect(text).toContain('Ich, Anna Berger, best\u00e4tige, von Jonas Kern am 01.03.2027 den Betrag von 250,00 EUR (in Worten: zweihundertf\u00fcnfzig Euro) als R\u00fcckzahlung des Darlehens vom 18.09.2026 erhalten zu haben.');
+    expect(text).toContain('vollst\u00e4ndig getilgt.\nDer Schuldschein wurde zur\u00fcckgegeben.');
+    expect(text).not.toContain('offen');
+  });
+  it('ein Rest bleibt offen, der Schuldschein gilt dann nie als zur\u00fcckgegeben', () => {
+    const text = alsText(erzeugeQuittung({ ...basis, getilgt: false, offen: 75_000, scheinZurueck: true }, 'de'));
+    expect(text).toContain('Es bleiben 750,00 EUR offen.');
+    expect(text).not.toContain('getilgt.');
+    expect(text).not.toContain('wurde zur\u00fcckgegeben');
+  });
+  it('Englisch und leere Vorlage', () => {
+    expect(alsText(erzeugeQuittung({ ...basis, getilgt: false, offen: 75_000 }, 'en'))).toContain('An amount of 750.00 EUR remains outstanding.');
+    expect(alsText(erzeugeVertrag(leereAngaben(), 'quittung', 'de', true))).toContain('wurde zur\u00fcckgegeben / wird bei');
   });
 });
 

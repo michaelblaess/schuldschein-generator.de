@@ -225,6 +225,11 @@
   .wahl input:checked + span:active { background: var(--rot); }
   .knopf[disabled] { opacity: .6; cursor: progress; }
   /* Unter den Knoepfen, sonst verschiebt die Meldung sie. Am Handy darueber */
+  .kalender { margin-top: 16px; }
+  .kalender .hilfe { margin: 6px 0 0; }
+  .zins-summe { color: var(--schwarz); font-weight: 600; }
+  .zins-summe:empty { display: none; }
+  .nach-wahl { margin-top: 12px; }
   .aktion-meldung { grid-column: 1 / -1; order: 1; margin: 0; }
   .mit-leiste { padding-bottom: 96px; }
 

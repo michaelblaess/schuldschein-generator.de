@@ -164,6 +164,19 @@ await seite.type('#summe', '1.234.567,89');
 pruefe((await seite.locator('#summe-worte').innerText()).endsWith('siebenundsechzig Euro und neunundachtzig Cent'), 'langer Betrag bleibt samt Cent erhalten');
 await setze('summe', '2500');
 
+// Zinsen in Euro: feste Uhr 01.10.2026, 2.500 EUR in zwoelf Raten ab 31.01.2027
+await setze('zinssatz', '4');
+const zinsText = await seite.locator('#zins-summe').textContent();
+pruefe(/^Rund \d+,\d\d EUR Zinsen bis zum 31\.12\.2027/.test(zinsText), `Zinsen in Euro (${zinsText})`);
+await setze('zinssatz', '');
+pruefe((await seite.locator('#zins-summe').textContent()) === '', 'zinslos ohne Zinsbetrag');
+
+// Kalenderdatei: ein Termin je Rate
+const [ics] = await Promise.all([seite.waitForEvent('download'), seite.click('#kalender')]);
+const icsText = fs.readFileSync(await ics.path(), 'utf8');
+pruefe((icsText.match(/BEGIN:VEVENT/g) ?? []).length === 12 && icsText.includes('DTSTART;VALUE=DATE:20270228'), `Kalender mit zwölf Raten (${ics.suggestedFilename()})`);
+if (process.env.ICS) fs.writeFileSync(process.env.ICS, icsText);
+
 // Namen ausserhalb des westeuropaeischen Zeichensatzes, und wenn das Nachladen scheitert
 await setze('nehmer_name', 'Şahin GROẞMANN');
 const [download2] = await Promise.all([seite.waitForEvent('download'), seite.click('#pdf')]);
@@ -205,8 +218,30 @@ pruefe((await seite.locator('#dokument .blatt').innerText()).includes('in words:
 await seite.fill('#summe', '2,500.50');
 pruefe((await seite.locator('#dokument .blatt').innerText()).includes('2,500.50 EUR (in words: two thousand five hundred euros and fifty cents)'), 'englische Schreibweise des Betrags');
 
+// Quittung
+await seite.goto(`${basis}/quittung/`, { waitUntil: 'networkidle' });
+await setze('q_geber', 'Anna Berger');
+await setze('q_nehmer', 'Jonas Kern');
+await setze('q_betrag', '250');
+await setze('q_tag', '2026-09-30');
+await setze('q_vom', '2026-11-01');
+pruefe((await stand()).includes('Bitte prüfen: Datum des Darlehens'), 'Quittung: Darlehen nach der Zahlung fällt auf');
+await setze('q_vom', '2026-01-15');
+pruefe((await stand()) === 'Alles Nötige ist da', 'Quittung vollständig');
+await seite.locator('label', { hasText: 'nein, es bleibt etwas offen' }).click();
+pruefe((await stand()) !== 'Alles Nötige ist da' && await seite.isVisible('#q_offen') && !(await seite.isVisible('#block-zurueck')), 'Quittung: offener Betrag wird verlangt');
+await setze('q_offen', 'viel');
+await seite.click('#pdf');
+pruefe(await seite.locator('#q_offen').evaluate((e) => e === document.activeElement), 'Quittung: PDF-Knopf springt zum Fehler');
+await setze('q_offen', '750');
+const qText = await seite.locator('#dokument .blatt').innerText();
+pruefe(qText.includes('Es bleiben 750,00 EUR offen.') && qText.includes('zweihundertfünfzig Euro'), 'Quittung mit offenem Betrag');
+const [qPdf] = await Promise.all([seite.waitForEvent('download'), seite.click('#pdf')]);
+pruefe(qPdf.suggestedFilename() === 'Quittung_Jonas-Kern.pdf', 'Quittung als PDF');
+pruefe(await seite.evaluate(() => localStorage.length === 0), 'Quittung speichert nichts');
+
 // Jede Seite laedt, der Weg ins Impressum ist ein Klick
-for (const p of ['/vorlagen/', '/rechtslage/', '/fragen/', '/impressum/', '/datenschutz/', '/nutzungsbedingungen/',
+for (const p of ['/vorlagen/', '/quittung/', '/en/receipt/', '/rechtslage/', '/fragen/', '/impressum/', '/datenschutz/', '/nutzungsbedingungen/',
   '/ueber/', '/en/templates/', '/en/law/', '/en/faq/', '/en/about/', '/en/legal-notice/', '/en/privacy/', '/en/terms/', '/feedback/', '/en/feedback/']) {
   const antwort = await seite.goto(`${basis}${p}`, { waitUntil: 'networkidle' });
   pruefe(antwort?.status() === 200, `${p} liefert 200`);

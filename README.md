@@ -27,6 +27,8 @@ Live at **[schuldschein-generator.de](https://schuldschein-generator.de)**, in G
 - **Live preview** of the promissory note, short or detailed version, with the amount in words (German and English, cents included).
 - **PDF and print** straight from the browser. The PDF contains real text and real signature lines.
 - **Templates** on their own page: short, detailed, instalments and receipt, as PDF and Word, with a preview.
+- **Receipt** for an instalment or the full repayment, filled in on its own page, as PDF or printed.
+- **Interest in euros** and **calendar dates** as an iCalendar file, both computed in the browser.
 - **The law**: statutes by topic and 12 court decisions, each checked in full on 18.09.2026, with case numbers and links.
 - **FAQ** with the legal basis for every answer, also as structured data.
 - **Light and dark**, follows the system until you choose.

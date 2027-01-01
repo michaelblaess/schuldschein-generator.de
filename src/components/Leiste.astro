@@ -1,0 +1,24 @@
+---
+/** Aktionsleiste am unteren Rand: Stand der Pflichtangaben, Drucken und PDF. */
+import type { Sprache } from '../lib/i18n';
+import { GT } from '../lib/texte-generator';
+
+interface Props {
+  sprache: Sprache;
+}
+const g = GT[Astro.props.sprache];
+---
+<div class="leiste nicht-drucken">
+  <div class="innen rahmen-breite">
+    <div class="stand-text">
+      <div class="stand-zeile">
+        <div class="fortschritt" id="fortschritt" role="progressbar" aria-valuemin="0" aria-label={g.fortschritt}></div>
+        <b id="stand-titel" aria-live="polite"></b>
+      </div>
+      <span id="stand-text"></span>
+    </div>
+    <p class="fehler aktion-meldung" id="aktion-meldung" role="alert" hidden></p>
+    <button class="knopf zwei" type="button" id="drucken">{g.drucken}</button>
+    <button class="knopf" type="button" id="pdf" data-text={g.pdf} data-laeuft={g.pdfLaeuft}>{g.pdf}</button>
+  </div>
+</div>

@@ -64,6 +64,7 @@ const karten = await Promise.all(VORLAGEN[sprache].map(async (v) => {
       <div class="text">
         <h2>{k.titel}</h2>
         <p>{k.text}</p>
+        {k.fassung === 'quittung' && <p><a href={PFADE.quittung[sprache]}>{T.keineLust}<span class="sr"> {k.titel}</span></a></p>}
         <span class="umfang">{T.seite(k.seiten)}</span>
         <div class="knoepfe">
           <a class="knopf" href={`${basis}${k.datei}.pdf`} download>PDF<span class="sr"> {k.titel}</span></a>

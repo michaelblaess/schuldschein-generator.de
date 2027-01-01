@@ -153,7 +153,7 @@ export const DATENSCHUTZ: Zweisprachig = {
       {
         titel: 'Formulareingaben und PDF',
         absaetze: [
-          'Namen, Anschriften, Beträge und alle anderen Angaben im Generator verlassen Ihr Gerät nicht. Die Vorschau, das PDF und der Ausdruck werden vollständig im Browser erzeugt. Es gibt keine Stelle, an der diese Daten auf dem Server ankommen könnten.',
+          'Namen, Anschriften, Beträge und alle anderen Angaben im Generator und in der Quittung verlassen Ihr Gerät nicht. Die Vorschau, das PDF und der Ausdruck werden vollständig im Browser erzeugt. Es gibt keine Stelle, an der diese Daten auf dem Server ankommen könnten.',
         ],
       },
       {
@@ -259,7 +259,7 @@ export const DATENSCHUTZ: Zweisprachig = {
       },
       {
         titel: 'Form entries and PDF',
-        absaetze: ['Names, addresses, amounts and all other details in the generator never leave your device. The preview, the PDF and the printout are created entirely in the browser. There is no point at which this data could reach the server.'],
+        absaetze: ['Names, addresses, amounts and all other details in the generator and the receipt never leave your device. The preview, the PDF and the printout are created entirely in the browser. There is no point at which this data could reach the server.'],
       },
       {
         titel: 'Browser storage (local storage)',

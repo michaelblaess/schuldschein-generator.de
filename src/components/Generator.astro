@@ -1,5 +1,6 @@
 ---
 import Dokument from './Dokument.astro';
+import Leiste from './Leiste.astro';
 import { BASISZINS } from '../lib/basiszins';
 import { DOMAIN, PFADE, t, type Sprache } from '../lib/i18n';
 import { GT } from '../lib/texte-generator';
@@ -113,6 +114,7 @@ const anwendung = {
           <input id="zinssatz" name="zinssatz" form="beleg" inputmode="decimal" autocomplete="off" placeholder={g.zinsHinweis} aria-describedby="zinssatz-fehler" />
           <div class="fehler" id="zinssatz-fehler" hidden></div>
         </div>
+        <p class="hilfe zins-summe" id="zins-summe" aria-live="polite"></p>
         <p class="hilfe">{g.verzugVor}{verzug}{g.verzugNach} <a href={`${PFADE.rechtslage[sprache]}#zinsen`}>{g.warum}</a></p>
       </div>
     </details>
@@ -137,6 +139,7 @@ const anwendung = {
         </div>
         <p class="hilfe">{g.ratenHinweis}</p>
         <p class="hilfe">{g.ratenVerzug}</p>
+        <p class="hilfe">{g.quittungText} <a href={PFADE.quittung[sprache]}>{g.quittungLink}</a></p>
       </div>
     </details>
 
@@ -181,6 +184,11 @@ const anwendung = {
       </div>
     </details>
 
+    <div class="kalender" id="kalender-block" hidden>
+      <button class="knopf zwei" type="button" id="kalender">{g.kalender}</button>
+      <p class="hilfe">{g.kalenderHinweis}</p>
+    </div>
+
     <label class="merken">
       <input type="checkbox" id="merken" />
       <span>{g.merken}<br /><small class="hilfe" style="display:inline">{g.merkenHinweis}</small></span>
@@ -205,20 +213,7 @@ const anwendung = {
   </div>
 </div>
 
-<div class="leiste nicht-drucken">
-  <div class="innen rahmen-breite">
-    <div class="stand-text">
-      <div class="stand-zeile">
-        <div class="fortschritt" id="fortschritt" role="progressbar" aria-valuemin="0" aria-label={g.fortschritt}></div>
-        <b id="stand-titel" aria-live="polite"></b>
-      </div>
-      <span id="stand-text"></span>
-    </div>
-    <p class="fehler aktion-meldung" id="aktion-meldung" role="alert" hidden></p>
-    <button class="knopf zwei" type="button" id="drucken">{g.drucken}</button>
-    <button class="knopf" type="button" id="pdf" data-text={g.pdf} data-laeuft={g.pdfLaeuft}>{g.pdf}</button>
-  </div>
-</div>
+<Leiste sprache={sprache} />
 
 <script>
   import { starteGenerator } from '../scripts/generator';

@@ -156,6 +156,12 @@ const W = {
     qGetilgt: 'Das Darlehen ist damit vollständig getilgt / es bleiben ',
     qOffen: ' EUR offen.',
     qSchein: 'Der Schuldschein wurde zurückgegeben / wird bei vollständiger Tilgung zurückgegeben.',
+    qAlles: 'Das Darlehen ist damit vollständig getilgt.',
+    qRest: 'Es bleiben ',
+    qScheinZurueck: 'Der Schuldschein wurde zurückgegeben.',
+    qScheinSpaeter: 'Der Schuldschein wird bei vollständiger Tilgung zurückgegeben.',
+    fussQuittung: 'Erstellt mit schuldschein-generator.de. Keine Rechtsberatung. Eigenhändig unterschreiben.',
+    fussQuittungVorlage: 'Vorlage von schuldschein-generator.de. Keine Rechtsberatung. Eigenhändig unterschreiben.',
   },
   en: {
     titel: 'Promissory note',
@@ -235,6 +241,12 @@ const W = {
     qGetilgt: 'The loan is thereby repaid in full / an amount of ',
     qOffen: ' EUR remains outstanding.',
     qSchein: 'The promissory note has been returned / will be returned once the loan is repaid in full.',
+    qAlles: 'The loan is thereby repaid in full.',
+    qRest: 'An amount of ',
+    qScheinZurueck: 'The promissory note has been returned.',
+    qScheinSpaeter: 'The promissory note will be returned once the loan is repaid in full.',
+    fussQuittung: 'Created with schuldschein-generator.de. Not legal advice. Sign by hand.',
+    fussQuittungVorlage: 'Template from schuldschein-generator.de. Not legal advice. Sign by hand.',
   },
 } as const;
 
@@ -285,10 +297,10 @@ function auszahlung(a: Angaben, s: Sprache, vorlage: boolean): string {
   return '';
 }
 
-function betragTeile(a: Angaben, s: Sprache): Teil[] {
+function betragTeile(cent: number | null, s: Sprache): Teil[] {
   const w = W[s];
-  const betrag = a.cent ? formatiereBetrag(a.cent, s) : '';
-  const worte = a.cent ? betragInWorten(a.cent, s) : '';
+  const betrag = cent ? formatiereBetrag(cent, s) : '';
+  const worte = cent ? betragInWorten(cent, s) : '';
   return [l(betrag, w.betrag, 'kurz'), w.eurWorte, l(worte, w.worte, 'lang')];
 }
 
@@ -383,7 +395,7 @@ function unterschriften(a: Angaben, s: Sprache): Baustein[] {
 export function erzeugeVertrag(a: Angaben, fassung: Fassung, s: Sprache, vorlage = false): Baustein[] {
   const w = W[s];
   if (fassung === 'quittung') {
-    return quittung(a, s);
+    return erzeugeQuittung(leereQuittung(), s, true);
   }
   const zeigeRaten = fassung === 'raten' || (!vorlage && a.rhythmus !== 'einmal');
   const b: Baustein[] = [
@@ -398,7 +410,7 @@ export function erzeugeVertrag(a: Angaben, fassung: Fassung, s: Sprache, vorlage
       { art: 'absatz', teile: [w.geberDoppel, ...person(a.geber, s, vorlage)] },
       { art: 'absatz', teile: [w.nehmerDoppel, ...person(a.nehmer, s, true)] },
       { art: 'ueberschrift', text: w.p2 },
-      { art: 'absatz', teile: [w.gewaehrt, ...betragTeile(a, s), w.empfang, mitLeer(auszahlung(a, s, vorlage)), w.erhalten] },
+      { art: 'absatz', teile: [w.gewaehrt, ...betragTeile(a.cent, s), w.empfang, mitLeer(auszahlung(a, s, vorlage)), w.erhalten] },
       ...zweck,
       { art: 'ueberschrift', text: w.p3 },
       { art: 'absatz', teile: zinsSatz(a, s, vorlage) },
@@ -418,7 +430,7 @@ export function erzeugeVertrag(a: Angaben, fassung: Fassung, s: Sprache, vorlage
         art: 'absatz',
         teile: [
           ...person(a.nehmer, s, true), w.rolleNehmer, w.bestaetigt, ...person(a.geber, s, vorlage), w.rolleGeber,
-          w.darlehenUeber, ...betragTeile(a, s), ')', mitLeer(aus), w.erhalten,
+          w.darlehenUeber, ...betragTeile(a.cent, s), ')', mitLeer(aus), w.erhalten,
         ],
       },
       ...zweck,
@@ -437,27 +449,54 @@ export function erzeugeVertrag(a: Angaben, fassung: Fassung, s: Sprache, vorlage
 }
 
 /** Fusszeile des Dokuments mit Michaels Copyright an der Vorlage, das Jahr laeuft mit. */
-function fussText(s: Sprache, vorlage: boolean): string {
+function fussText(s: Sprache, vorlage: boolean, istQuittung = false): string {
   const w = W[s];
-  return `${vorlage ? w.fussVorlage : w.fuss} ${w.copyright} © ${new Date().getFullYear()} Michael Blaess.`;
+  const text = istQuittung ? (vorlage ? w.fussQuittungVorlage : w.fussQuittung) : vorlage ? w.fussVorlage : w.fuss;
+  return `${text} ${w.copyright} © ${new Date().getFullYear()} Michael Blaess.`;
 }
 
-function quittung(a: Angaben, s: Sprache): Baustein[] {
+export interface QuittungAngaben {
+  /** Wer das Geld zurückbekommt und unterschreibt. */
+  empfaenger: string;
+  zahler: string;
+  cent: number | null;
+  gezahltAm: Tag | null;
+  darlehenVom: Tag | null;
+  getilgt: boolean;
+  /** Offener Betrag in Cent, nur wenn nicht alles getilgt ist. */
+  offen: number | null;
+  scheinZurueck: boolean;
+}
+
+export function leereQuittung(): QuittungAngaben {
+  return { empfaenger: '', zahler: '', cent: null, gezahltAm: null, darlehenVom: null, getilgt: true, offen: null, scheinZurueck: false };
+}
+
+/**
+ * Baut die Quittung über eine Rückzahlung.
+ * Mit vorlage = true entsteht die leere Fassung mit Alternativen zum Streichen.
+ */
+export function erzeugeQuittung(q: QuittungAngaben, s: Sprache, vorlage = false): Baustein[] {
   const w = W[s];
+  const tag = (t: Tag | null) => l(t ? formatiereTag(t, s) : '', w.datum);
+  const rest: Teil[][] = vorlage
+    ? [[w.qGetilgt, l('', w.betrag, 'kurz'), w.qOffen], [w.qSchein]]
+    : q.getilgt
+      ? [[w.qAlles], ...(q.scheinZurueck ? [[w.qScheinZurueck]] : [])]
+      : [[w.qRest, l(q.offen ? formatiereBetrag(q.offen, s) : '', w.betrag, 'kurz'), w.qOffen], [w.qScheinSpaeter]];
   return [
     { art: 'titel', text: w.titelQuittung },
     { art: 'unter', text: w.unterQuittung },
     {
       art: 'absatz',
       teile: [
-        w.qIch, l(a.geber.name, w.name), w.qVon, l(a.nehmer.name, w.name), w.qAm, l('', w.datum),
-        w.qBetrag, l('', w.betrag, 'kurz'), w.eurWorte, l('', w.worte, 'lang'), w.qAls, l('', w.datum), w.erhalten,
+        w.qIch, l(q.empfaenger, w.name), w.qVon, l(q.zahler, w.name), w.qAm, tag(q.gezahltAm),
+        w.qBetrag, ...betragTeile(q.cent, s), w.qAls, tag(q.darlehenVom), w.erhalten,
       ],
     },
-    { art: 'absatz', teile: [w.qGetilgt, l('', w.betrag, 'kurz'), w.qOffen] },
-    { art: 'absatz', teile: [w.qSchein] },
+    ...rest.map((teile): Baustein => ({ art: 'absatz', teile })),
     { art: 'unterschriften', felder: [w.uGeber] },
-    { art: 'fuss', text: fussText(s, true) },
+    { art: 'fuss', text: fussText(s, vorlage, true) },
   ];
 }
 
