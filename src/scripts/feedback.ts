@@ -32,6 +32,9 @@ interface Grecaptcha {
 /** Wie lange auf Skript und Token gewartet wird, bevor ohne Token gesendet wird. */
 const RECAPTCHA_GEDULD_MS = 10000;
 
+/** Wie lange auf eine Antwort des Dienstes gewartet wird, sonst bliebe der Knopf gesperrt. */
+const DIENST_GEDULD_MS = 12000;
+
 let recaptchaLaden: Promise<boolean> | null = null;
 
 /**
@@ -155,11 +158,14 @@ export function starteFeedback(): void {
   let stempelAnfrage: Promise<void> | null = null;
   const holeStempel = (): Promise<void> => {
     if (!stempelAnfrage) {
-      stempelAnfrage = fetch(FEEDBACK_API.stempel, { credentials: 'omit' })
+      stempelAnfrage = fetch(FEEDBACK_API.stempel, { credentials: 'omit', signal: AbortSignal.timeout(DIENST_GEDULD_MS) })
         .then((r) => r.json())
         .then((daten: { ok?: boolean; stempel?: string }) => {
           if (daten.ok && typeof daten.stempel === 'string') {
             stempelFeld.value = daten.stempel;
+          } else {
+            // Beim naechsten Versuch neu holen
+            stempelAnfrage = null;
           }
         })
         .catch(() => {
@@ -205,6 +211,7 @@ export function starteFeedback(): void {
       const token = sitekey ? await holeRecaptchaToken(sitekey) : '';
       const antwort = await fetch(FEEDBACK_API.senden, {
         method: 'POST',
+        signal: AbortSignal.timeout(DIENST_GEDULD_MS),
         credentials: 'omit',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
@@ -276,7 +283,7 @@ async function holeEintraege(): Promise<{ ok?: boolean; eintraege?: Eintrag[] }>
     const { FEEDBACK_MUSTER } = await import('../lib/feedback-muster');
     return { ok: true, eintraege: FEEDBACK_MUSTER };
   }
-  const antwort = await fetch(FEEDBACK_API.oeffentlich, { credentials: 'omit' });
+  const antwort = await fetch(FEEDBACK_API.oeffentlich, { credentials: 'omit', signal: AbortSignal.timeout(DIENST_GEDULD_MS) });
   if (!antwort.ok) {
     throw new Error(String(antwort.status));
   }

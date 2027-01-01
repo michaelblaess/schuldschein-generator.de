@@ -22,5 +22,5 @@ export async function dateiAntwort(sprache: Sprache, props: ReturnType<typeof da
   const bausteine = erzeugeVertrag(leereAngaben(), props.fassung, sprache, true);
   const titel = `${sprache === 'de' ? 'Schuldschein' : 'Promissory note'} - ${props.titel}`;
   const bytes = props.endung === 'pdf' ? await erzeugePdf(bausteine, titel) : await erzeugeDocx(bausteine, titel);
-  return new Response(bytes, { headers: { 'Content-Type': TYP[props.endung] } });
+  return new Response(bytes as BodyInit, { headers: { 'Content-Type': TYP[props.endung] } });
 }

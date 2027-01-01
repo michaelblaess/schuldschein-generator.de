@@ -40,7 +40,7 @@ Live unter **[schuldschein-generator.de](https://schuldschein-generator.de)**, a
 
 ## Technik
 
-Astro 7 (statisch), Tailwind 4, TypeScript. `pdf-lib` für das PDF, `docx` für die Word-Vorlagen, `vanilla-cookieconsent` für den Einwilligungsbanner. Die Schriften liegen lokal über Fontsource (Barlow Semi Condensed, IBM Plex Mono).
+Astro 7 (statisch), Tailwind 4, TypeScript. `pdf-lib` für das PDF, `docx` für die Word-Vorlagen, `vanilla-cookieconsent` für den Einwilligungsbanner. Für Namen außerhalb des westeuropäischen Zeichensatzes bettet das PDF Noto Sans ein (`@pdf-lib/fontkit`, wird erst dann geladen). Die Schriften liegen lokal über Fontsource (Barlow Semi Condensed, IBM Plex Mono).
 
 Der Vertragstext hat genau eine Quelle, `src/lib/vertrag.ts`. Vorschau, Druck, PDF, Word und die leeren Vorlagen entstehen alle daraus und können deshalb nicht auseinanderlaufen.
 

@@ -1,5 +1,5 @@
 Schuldschein-Generator
-Copyright 2025-2026 Michael Blaess
+Copyright 2025-2027 Michael Blaess
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
@@ -8,9 +8,11 @@ It bundles or uses the following third-party software:
 - Astro (MIT) - https://astro.build
 - Tailwind CSS (MIT) - https://tailwindcss.com
 - pdf-lib (MIT) - https://pdf-lib.js.org
+- @pdf-lib/fontkit (MIT) - https://github.com/Hopding/fontkit
 - docx (MIT) - https://docx.js.org
 - vanilla-cookieconsent (MIT) - https://github.com/orestbida/cookieconsent
 - Barlow Semi Condensed (SIL Open Font License 1.1) - via Fontsource
+- Noto Sans (SIL Open Font License 1.1) - src/assets/schrift
 - IBM Plex Mono (SIL Open Font License 1.1) - via Fontsource
 
 Development only: vitest (MIT), playwright-core (Apache 2.0), axe-core (MPL 2.0).

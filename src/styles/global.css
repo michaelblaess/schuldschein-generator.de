@@ -138,6 +138,8 @@
   .feld input[aria-invalid="true"] { border-width: 2px; box-shadow: inset 0 0 0 1px var(--rot); }
   .fehler { color: var(--rot); font-size: 15px; font-weight: 600; margin-top: 3px; }
   .hilfe { font-size: 15px; color: var(--grau); margin-top: 4px; }
+  /* Betraege in Worten sind ein einziges langes Wort */
+  .hilfe, .blatt { overflow-wrap: anywhere; }
 
   .personen { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; margin-bottom: 14px; }
   .person-block { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 10px; align-content: start; }
@@ -151,6 +153,8 @@
   .betrag input:focus-visible { outline: none; }
   .betrag input { --zelle: 30px; height: 50px; width: calc(var(--zelle) * 10 + 2px); flex: none; font-size: 24px; padding: 0 0 0 7px; letter-spacing: calc(var(--zelle) - .6em);
     background: var(--weiss) repeating-linear-gradient(90deg, transparent 0 calc(var(--zelle) - 1px), var(--kaestchen) calc(var(--zelle) - 1px) var(--zelle)); }
+  /* Lange Betraege: vierzehn schmale statt zehn breiter Kaestchen */
+  .betrag input.viele { --zelle: 21px; width: calc(var(--zelle) * 14 + 2px); font-size: 18px; padding-left: 5px; }
   .betrag span { display: grid; place-items: center; padding: 0 12px; border: 1px solid var(--rot); border-left: 0; background: var(--weiss); font-weight: 700; color: var(--rot); }
 
   .wahl { display: flex; border: 1px solid var(--rot); background: var(--weiss); }
@@ -166,6 +170,7 @@
   .streifen summary::-webkit-details-marker { display: none; }
   .streifen summary b { font-size: 18px; font-weight: 600; }
   .streifen summary em { font: normal 500 14px var(--font-mono); color: var(--grau); text-align: right; }
+  .streifen summary em.falsch { color: var(--rot); font-weight: 700; }
   .streifen summary::after { content: "+"; font: 700 22px/1 var(--font-mono); color: var(--rot); text-align: center; }
   .streifen[open] summary::after { content: "\2212"; }
   .streifen[open] summary { border-bottom: 1px dashed var(--kaestchen); }
@@ -216,6 +221,8 @@
   .knopf { display: inline-grid; place-items: center; background: var(--rot); color: var(--auf-rot); border: 2px solid var(--rot); font: 700 18px var(--font-sans); padding: 0 22px; min-height: 48px; cursor: pointer; text-decoration: none; }
   .knopf.zwei { background: none; color: var(--schwarz); border-color: var(--schwarz); padding: 0 16px; }
   .knopf[disabled] { opacity: .6; cursor: progress; }
+  /* Unter den Knoepfen, sonst verschiebt die Meldung sie. Am Handy darueber */
+  .aktion-meldung { grid-column: 1 / -1; order: 1; margin: 0; }
   .mit-leiste { padding-bottom: 96px; }
 
   /* Vorlagen */
@@ -355,15 +362,32 @@
   .dinhalt { padding: 8px; }
 }
 
+/* Betrag und Datum passen hier nicht nebeneinander */
+@media (max-width: 600px) {
+  .reihe { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 560px) {
-  .reihe, .personen { grid-template-columns: 1fr; }
+  .reihe, .personen { grid-template-columns: minmax(0, 1fr); }
   .personen { gap: 22px; }
   .leiste .innen { grid-template-columns: 1fr 1fr; row-gap: 8px; }
   .leiste .stand-text { grid-column: 1 / -1; }
   .leiste #stand-text { display: none; }
+  .leiste .aktion-meldung { order: 0; }
   .betrag input { --zelle: 26px; font-size: 21px; }
+  .betrag input.viele { --zelle: 18px; font-size: 16px; padding-left: 4px; }
   .blatt { padding: 22px 18px; }
   .blatt .unterschriften { grid-template-columns: 1fr; gap: 30px; }
+}
+
+/* Kleine Handys: sonst ragt das Betragsfeld aus dem Blatt */
+@media (max-width: 385px) {
+  .betrag input { --zelle: 23px; font-size: 19px; padding-left: 5px; }
+  .betrag input.viele { --zelle: 16px; font-size: 14px; padding-left: 4px; }
+}
+@media (max-width: 352px) {
+  .betrag input { --zelle: 19px; font-size: 16px; padding-left: 4px; }
+  .betrag input.viele { --zelle: 14px; font-size: 13px; padding-left: 3px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

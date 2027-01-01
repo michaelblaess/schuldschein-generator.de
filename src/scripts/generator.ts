@@ -3,10 +3,12 @@ import { heute, leseIso, vergleiche } from '../lib/datum';
 import { zeichneDokument } from '../lib/dokument-dom';
 import type { Sprache } from '../lib/i18n';
 import { istGueltigeIban } from '../lib/iban';
-import type { Rhythmus } from '../lib/raten';
+import { ratenEinwand, type Rhythmus } from '../lib/raten';
 import { GT } from '../lib/texte-generator';
 import { erzeugeVertrag, leereAngaben, type Angaben, type Auszahlung, type Fassung } from '../lib/vertrag';
+import { saeubere } from '../lib/zeichen';
 import { betragInWorten } from '../lib/zahlwort';
+import { leseZins } from '../lib/zins';
 
 const SPEICHER = 'schuldschein-eingaben';
 
@@ -41,20 +43,11 @@ function feld(id: string): HTMLInputElement {
 }
 
 function wert(id: string): string {
-  return feld(id)?.value.trim() ?? '';
+  return saeubere(feld(id)?.value ?? '').trim();
 }
 
 function gewaehlt(name: string): string {
   return (document.querySelector(`input[name="${name}"]:checked`) as HTMLInputElement | null)?.value ?? '';
-}
-
-/** Liest einen Zinssatz wie "2,5" oder "2.5". Leer ist zinslos, Unsinn ist null. */
-function leseZins(eingabe: string): number | null | 'fehler' {
-  if (!eingabe) {
-    return null;
-  }
-  const zahl = Number(eingabe.replace(/,/g, '.').replace(/%/g, '').trim());
-  return Number.isFinite(zahl) && zahl >= 0 && zahl < 100 ? zahl : 'fehler';
 }
 
 function zeigeFehler(id: string, text: string): void {
@@ -86,6 +79,38 @@ export function starteGenerator(): void {
   const merken = feld('merken');
   let letzteAngaben: Angaben = leereAngaben();
   let letzteFassung: Fassung = 'kompakt';
+  /** Felder mit einer Meldung. Sperrende Fehler ergaeben einen falschen Vertrag, Hinweise nicht. */
+  let auffaellig: { id: string; sperrt: boolean }[] = [];
+  const aktionsMeldung = document.getElementById('aktion-meldung');
+
+  const melde = (text: string) => {
+    if (aktionsMeldung) {
+      aktionsMeldung.textContent = text;
+      aktionsMeldung.hidden = !text;
+    }
+  };
+
+  const pruefe = (id: string, text: string, sperrt = true) => {
+    zeigeFehler(id, text);
+    if (text) {
+      auffaellig.push({ id, sperrt });
+    }
+  };
+
+  /** Springt zum ersten sperrenden Fehler, auch in einen zugeklappten Streifen. Gibt zurück, ob es weitergehen darf. */
+  const ohneFehler = (): boolean => {
+    const erster = auffaellig.find((f) => f.sperrt);
+    if (!erster) {
+      melde('');
+      return true;
+    }
+    const ziel = feld(erster.id);
+    ziel.closest('details')?.setAttribute('open', '');
+    ziel.focus();
+    ziel.scrollIntoView({ block: 'center' });
+    melde(`${g.meldungFehler}${g.angabe[erster.id]}`);
+    return false;
+  };
 
   const lade = () => {
     try {
@@ -101,7 +126,7 @@ export function starteGenerator(): void {
       }
       feld('unbefristet').checked = daten.unbefristet === '1';
       for (const name of ['auszahlung', 'fassung']) {
-        const radio = document.querySelector<HTMLInputElement>(`input[name="${name}"][value="${daten[name]}"]`);
+        const radio = [...document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)].find((r) => r.value === daten[name]);
         if (radio) {
           radio.checked = true;
         }
@@ -133,6 +158,8 @@ export function starteGenerator(): void {
 
   const aktualisiere = () => {
     const a = leereAngaben();
+    auffaellig = [];
+    melde('');
     const heuteTag = heute();
     a.geber.name = wert('geber_name');
     a.geber.adresse = wert('geber_adresse');
@@ -147,10 +174,15 @@ export function starteGenerator(): void {
     a.auszahlung = (gewaehlt('auszahlung') || 'bar') as Auszahlung;
     a.rhythmus = (wert('rhythmus') || 'einmal') as Rhythmus;
 
+    for (const [id, tag] of [['geber_geburt', a.geber.geburt], ['nehmer_geburt', a.nehmer.geburt], ['zeuge_geburt', a.zeuge.geburt]] as const) {
+      pruefe(id, tag && (tag.jahr < 1900 || vergleiche(tag, heuteTag) > 0) ? g.fehlerGeburt : '');
+    }
+
     // Betrag
     const summeText = wert('summe');
-    a.cent = summeText ? leseBetrag(summeText) : null;
-    zeigeFehler('summe', summeText && a.cent === null ? g.fehlerBetrag : '');
+    a.cent = summeText ? leseBetrag(summeText, sprache) : null;
+    feld('summe').classList.toggle('viele', feld('summe').value.length > 10);
+    pruefe('summe', summeText && !a.cent ? g.fehlerBetrag : '');
     const worte = document.getElementById('summe-worte');
     if (worte) {
       worte.textContent = a.cent ? betragInWorten(a.cent, sprache) : '';
@@ -162,19 +194,24 @@ export function starteGenerator(): void {
     zurueckFeld.disabled = a.unbefristet;
     zurueckFeld.required = !a.unbefristet;
     a.zurueck = a.unbefristet ? null : leseIso(wert('zurueck'));
-    zeigeFehler('zurueck', a.zurueck && vergleiche(a.zurueck, heuteTag) < 0 ? g.fehlerVergangen : '');
     a.ersteRate = leseIso(wert('erste'));
-    zeigeFehler('erste', a.ersteRate && a.zurueck && vergleiche(a.ersteRate, a.zurueck) > 0 ? g.fehlerRaten : '');
+    const einwand = ratenEinwand(a.rhythmus, a.unbefristet, a.cent, a.ersteRate, a.zurueck);
+    if (einwand === 'ohne-ende') {
+      pruefe('zurueck', g.fehlerRatenOhneEnde);
+    } else {
+      // Nur ein Hinweis: Auch ein laengst faelliges Darlehen laesst sich noch aufschreiben
+      pruefe('zurueck', a.zurueck && vergleiche(a.zurueck, heuteTag) < 0 ? g.fehlerVergangen : '', false);
+    }
+    pruefe('erste', einwand === 'reihenfolge' ? g.fehlerRaten : einwand === 'zu-viele' ? g.fehlerRatenZuViele : '');
 
     // Zinsen
-    const zins = leseZins(wert('zinssatz'));
-    zeigeFehler('zinssatz', zins === 'fehler' ? g.fehlerZins : '');
-    a.zinssatz = zins === 'fehler' ? null : zins;
+    a.zinssatz = leseZins(wert('zinssatz'));
+    pruefe('zinssatz', a.zinssatz === 'unklar' ? g.fehlerZins : '');
 
     // IBAN
     for (const id of ['geber_iban', 'nehmer_iban']) {
       const iban = wert(id);
-      zeigeFehler(id, iban && !istGueltigeIban(iban) ? g.fehlerIban : '');
+      pruefe(id, iban && !istGueltigeIban(iban) ? g.fehlerIban : '');
     }
     a.geber.iban = istGueltigeIban(wert('geber_iban')) ? wert('geber_iban') : '';
     a.nehmer.iban = istGueltigeIban(wert('nehmer_iban')) ? wert('nehmer_iban') : '';
@@ -183,10 +220,12 @@ export function starteGenerator(): void {
     const setze = (schluessel: string, text: string) => {
       const el = document.querySelector(`[data-zusammenfassung="${schluessel}"]`);
       if (el) {
-        el.textContent = text;
+        const falsch = auffaellig.some((f) => feld(f.id).closest('details') === el.closest('details'));
+        el.textContent = falsch ? g.pruefenKurz : text;
+        el.classList.toggle('falsch', falsch);
       }
     };
-    setze('zinsen', a.zinssatz ? `${a.zinssatz.toLocaleString(sprich(sprache))}${g.proJahr}` : g.zinslos);
+    setze('zinsen', a.zinssatz && a.zinssatz !== 'unklar' ? `${a.zinssatz.toLocaleString(sprich(sprache))}${g.proJahr}` : g.zinslos);
     setze('raten', a.rhythmus === 'monatlich' ? g.monatlich : a.rhythmus === 'vierteljaehrlich' ? g.vierteljaehrlich : g.einmal);
     setze('bank', a.geber.iban || a.nehmer.iban ? g.angegeben : g.nichtAngegeben);
     setze('zweck', a.zweck ? g.angegeben : g.nichtAngegeben);
@@ -201,7 +240,7 @@ export function starteGenerator(): void {
       { ok: !!a.nehmer.geburt, name: g.pflicht.nehmer_geburt },
       { ok: !!a.nehmer.ausweis, name: g.pflicht.nehmer_ausweis },
       { ok: !!a.cent, name: g.pflicht.summe },
-      { ok: a.unbefristet || !!a.zurueck, name: g.pflicht.zurueck },
+      { ok: !!a.zurueck || (a.unbefristet && a.rhythmus === 'einmal'), name: g.pflicht.zurueck },
     ];
     if (a.rhythmus !== 'einmal') {
       pflicht.push({ ok: !!a.ersteRate, name: g.pflicht.erste });
@@ -221,8 +260,10 @@ export function starteGenerator(): void {
     const titel = document.getElementById('stand-titel');
     const text = document.getElementById('stand-text');
     if (titel && text) {
-      titel.textContent = fehlend.length === 0 ? g.allesDa : `${erledigt}${g.von}${pflicht.length}${g.pflichtangaben}`;
-      text.textContent = fehlend.length === 0 ? g.jetzt : `${g.fehlt}${fehlend.join(', ')}`;
+      const zuPruefen = auffaellig.map((f) => g.angabe[f.id]).join(', ');
+      const zahl = `${erledigt}${g.von}${pflicht.length}${g.pflichtangaben}`;
+      titel.textContent = zuPruefen ? `${g.pruefen}${zuPruefen}` : fehlend.length === 0 ? g.allesDa : zahl;
+      text.textContent = fehlend.length ? `${g.fehlt}${fehlend.join(', ')}` : zuPruefen ? zahl : g.jetzt;
     }
 
     letzteFassung = (gewaehlt('fassung') || 'kompakt') as Fassung;
@@ -256,6 +297,9 @@ export function starteGenerator(): void {
   });
 
   document.getElementById('drucken')?.addEventListener('click', () => {
+    if (!ohneFehler()) {
+      return;
+    }
     // Vor print() melden: der Dialog blockiert das Skript, bis er geschlossen ist
     meldeEreignis(ANALYTICS_EREIGNIS.drucken);
     window.print();
@@ -263,19 +307,23 @@ export function starteGenerator(): void {
 
   const pdfKnopf = document.getElementById('pdf') as HTMLButtonElement | null;
   pdfKnopf?.addEventListener('click', async () => {
+    if (!ohneFehler()) {
+      return;
+    }
     pdfKnopf.disabled = true;
     pdfKnopf.textContent = pdfKnopf.dataset.laeuft ?? '';
     try {
       // Erst beim Klick laden: pdf-lib ist gross und wird nur hier gebraucht
-      const { erzeugePdf } = await import('../lib/pdf');
+      const [{ erzeugePdf }, { ladeSchrift }] = await Promise.all([import('../lib/pdf'), import('../lib/pdf-schrift')]);
       const bausteine = erzeugeVertrag(letzteAngaben, letzteFassung, sprache);
-      const bytes = await erzeugePdf(bausteine, g.datei);
+      const bytes = await erzeugePdf(bausteine, g.datei, ladeSchrift);
       const name = [g.datei, letzteAngaben.nehmer.name]
         .filter(Boolean)
         .join('_')
         .normalize('NFD')
         .replace(/[̀-ͯ]/g, '')
-        .replace(/[^A-Za-z0-9_.-]+/g, '-');
+        .replace(/[^A-Za-z0-9_.-]+/g, '-')
+        .replace(/[_-]+$/, '');
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
       const a = document.createElement('a');
       a.href = url;
@@ -285,6 +333,11 @@ export function starteGenerator(): void {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
       meldeEreignis(ANALYTICS_EREIGNIS.pdf);
+    } catch (fehler) {
+      // Am Namen erkannt: Die Klasse steckt im nachgeladenen Teil
+      const zeichen = (fehler as { zeichen?: string[] }).zeichen;
+      melde(zeichen ? g.meldungZeichen.replace('{z}', zeichen.join(' ')) : g.meldungPdf);
+      console.warn('PDF nicht erstellt', fehler);
     } finally {
       pdfKnopf.disabled = false;
       pdfKnopf.textContent = pdfKnopf.dataset.text ?? '';

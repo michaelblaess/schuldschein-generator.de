@@ -21,6 +21,8 @@ const pruefe = (ok, text) => {
 
 const browser = await chromium.launch({ executablePath: exe });
 const kontext = await browser.newContext({ locale: 'de-DE', acceptDownloads: true });
+// Feste Uhr, sonst liegen die Beispieldaten irgendwann in der Vergangenheit
+await kontext.clock.setFixedTime(new Date('2026-10-01T10:00:00'));
 // Der Feedback-Dienst ist der einzige erlaubte fremde Host. Im Test antwortet er nie echt,
 // sondern ueber diese Attrappe, damit kein Lauf Eintraege oder Stempel beim Dienst erzeugt.
 const FEEDBACK_HOST = 'feedback.michaelblaess.de';
@@ -130,11 +132,78 @@ const pfad = await download.path();
 const pdf = fs.readFileSync(pfad);
 pruefe(pdf.subarray(0, 5).toString() === '%PDF-' && pdf.length > 2000, `PDF heruntergeladen (${download.suggestedFilename()}, ${pdf.length} Bytes)`);
 
+// Falsche Angaben duerfen nie als fertig gelten, auch nicht im zugeklappten Streifen
+const stand = () => seite.locator('#stand-titel').innerText();
+const klappeZu = () => seite.evaluate(() => document.querySelectorAll('details').forEach((d) => d.removeAttribute('open')));
+const setze = (id, wert) => seite.evaluate(([i, w]) => {
+  const f = document.getElementById(i);
+  f.value = w;
+  f.dispatchEvent(new Event('input', { bubbles: true }));
+}, [id, wert]);
+pruefe((await stand()) === 'Alles Nötige ist da', 'vor den Fehlerfällen vollständig');
+await klappeZu();
+await setze('zinssatz', 'zwei');
+pruefe((await stand()).includes('Bitte prüfen: Zinssatz'), 'unklarer Zinssatz steht in der Leiste');
+pruefe(!(await seite.locator('#dokument .blatt').innerText()).includes('zinslos'), 'unklarer Zinssatz wird nicht zu zinslos');
+pruefe((await seite.locator('[data-zusammenfassung="zinsen"]').innerText()) === 'bitte prüfen', 'zugeklappter Streifen zeigt den Fehler');
+await seite.click('#pdf');
+pruefe(await seite.locator('#zinssatz').evaluate((e) => e === document.activeElement), 'PDF-Knopf springt zum Fehler');
+pruefe(await seite.locator('#aktion-meldung').isVisible(), 'PDF-Knopf sagt, was nicht stimmt');
+await setze('zinssatz', '');
+await setze('geber_iban', 'DE88370400440532013000');
+pruefe((await stand()).includes('Konto für die Rückzahlung'), 'falsche IBAN steht in der Leiste');
+await setze('geber_iban', '');
+await seite.check('#unbefristet');
+pruefe((await stand()).includes('Bitte prüfen: Rückzahlung') && await seite.locator('#zurueck-fehler').isVisible(), 'Raten ohne festen Termin gelten nicht als vollständig');
+await seite.uncheck('#unbefristet');
+await setze('nehmer_geburt', '2031-01-01');
+pruefe((await stand()).includes('Geburtsdatum (leiht sich)'), 'Geburtsdatum in der Zukunft fällt auf');
+await setze('nehmer_geburt', '1986-11-02');
+await setze('summe', '');
+await seite.type('#summe', '1.234.567,89');
+pruefe((await seite.locator('#summe-worte').innerText()).endsWith('siebenundsechzig Euro und neunundachtzig Cent'), 'langer Betrag bleibt samt Cent erhalten');
+await setze('summe', '2500');
+
+// Namen ausserhalb des westeuropaeischen Zeichensatzes, und wenn das Nachladen scheitert
+await setze('nehmer_name', 'Şahin GROẞMANN');
+const [download2] = await Promise.all([seite.waitForEvent('download'), seite.click('#pdf')]);
+pruefe(fs.statSync(await download2.path()).size > 80000, 'PDF mit eingebetteter Schrift');
+await seite.route('**/*.ttf', (r) => r.abort());
+const vorher = konsole.length;
+await seite.click('#pdf');
+await seite.locator('#aktion-meldung').waitFor({ state: 'visible' });
+pruefe((await seite.locator('#aktion-meldung').innerText()).includes('Als PDF speichern') && await seite.isEnabled('#pdf'), 'gescheitertes PDF nennt den Ausweg');
+await seite.unroute('**/*.ttf');
+konsole.length = vorher; // der abgebrochene Abruf war Absicht
+await setze('nehmer_name', '张伟');
+await seite.click('#pdf');
+await seite.waitForFunction(() => document.getElementById('aktion-meldung').textContent.includes('张'));
+pruefe(true, 'nicht darstellbare Zeichen werden genannt');
+
+// Kein seitlicher Ueberlauf auf kleinen Handys
+for (const breite of [320, 390, 768, 1280]) {
+  await seite.setViewportSize({ width: breite, height: 800 });
+  for (const wert of ['2500', '1.234.567,89']) {
+    await setze('summe', wert);
+    const ueber = await seite.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    pruefe(ueber <= 0, `${breite} px ohne seitlichen Überlauf bei ${wert}`);
+    const verdeckt = await seite.evaluate(() => {
+      const eur = document.querySelector('.betrag span').getBoundingClientRect();
+      const datum = document.getElementById('zurueck').getBoundingClientRect();
+      return datum.top < eur.bottom && datum.left < eur.right;
+    });
+    pruefe(!verdeckt, `${breite} px: Betrag verdeckt das Datum nicht bei ${wert}`);
+  }
+}
+await seite.setViewportSize({ width: 1280, height: 720 });
+
 // Englisch
 await seite.goto(`${basis}/en/`, { waitUntil: 'networkidle' });
 pruefe((await seite.getAttribute('html', 'lang')) === 'en', 'englische Seite mit lang="en"');
 await seite.fill('#summe', '1000');
 pruefe((await seite.locator('#dokument .blatt').innerText()).includes('in words: one thousand euros'), 'Betrag in Worten auf Englisch');
+await seite.fill('#summe', '2,500.50');
+pruefe((await seite.locator('#dokument .blatt').innerText()).includes('2,500.50 EUR (in words: two thousand five hundred euros and fifty cents)'), 'englische Schreibweise des Betrags');
 
 // Jede Seite laedt, der Weg ins Impressum ist ein Klick
 for (const p of ['/vorlagen/', '/rechtslage/', '/fragen/', '/impressum/', '/datenschutz/', '/nutzungsbedingungen/',

@@ -1,10 +1,12 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
-import type { Baustein, Luecke } from './vertrag';
+import { alsText, type Baustein, type Luecke } from './vertrag';
+import { saeubere } from './zeichen';
 
 /*
  * PDF aus den Vertragsbausteinen, mit echtem Text statt Bild: durchsuchbar, scharf,
  * klein. Die Standardschriften brauchen kein Einbetten, kennen aber nur den
- * westeuropaeischen Zeichensatz (WinAnsi). Alles andere wird vorher ersetzt.
+ * westeuropaeischen Zeichensatz (WinAnsi). Steht etwas anderes im Vertrag, wird eine
+ * eigene Schrift eingebettet: Namen muessen so im Dokument stehen wie im Ausweis.
  */
 
 const A4 = { breite: 595.28, hoehe: 841.89 };
@@ -15,27 +17,28 @@ const LINIE_BREITE: Record<Luecke['breite'], number> = { kurz: 60, mittel: 120, 
 
 const CP1252_EXTRA = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
 
-/**
- * Ersetzt Zeichen, die die PDF-Standardschrift nicht kennt: Akzente werden abgelöst,
- * der Rest wird zum Fragezeichen. Ohne das bricht pdf-lib mit einem Fehler ab.
- */
-export function winAnsi(text: string): string {
-  let aus = '';
-  for (const zeichen of text) {
-    const code = zeichen.codePointAt(0) ?? 0;
-    if ((code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff) || CP1252_EXTRA.includes(zeichen)) {
-      aus += zeichen;
-      continue;
-    }
-    if (zeichen === '\n' || zeichen === '\t') {
-      aus += ' ';
-      continue;
-    }
-    const ohneAkzent = zeichen.normalize('NFD').replace(/[̀-ͯ]/g, '');
-    const ersatz: Record<string, string> = { 'ł': 'l', 'Ł': 'L', 'đ': 'd', 'Đ': 'D', 'ı': 'i', 'ø': 'o', 'Ø': 'O' };
-    aus += /^[\x20-\x7e\xa0-\xff]$/.test(ohneAkzent) ? ohneAkzent : (ersatz[zeichen] ?? '?');
+/** Schriftdateien samt Leser für Zeichen außerhalb des westeuropäischen Satzes. */
+export interface Schriftpaket {
+  fontkit: Parameters<PDFDocument['registerFontkit']>[0];
+  normal: ArrayBuffer | Uint8Array;
+  fett: ArrayBuffer | Uint8Array;
+}
+
+/** Zeichen im Vertrag, die auch die eingebettete Schrift nicht kennt. Ersetzt wird nie still. */
+export class ZeichenFehlen extends Error {
+  constructor(readonly zeichen: string[]) {
+    super(`Zeichen ohne Schrift: ${zeichen.join(' ')}`);
   }
-  return aus;
+}
+
+/**
+ * Sagt, ob die PDF-Standardschrift (WinAnsi) den ganzen Text darstellen kann.
+ */
+export function istWinAnsi(text: string): boolean {
+  return [...text].every((zeichen) => {
+    const code = zeichen.codePointAt(0) ?? 0;
+    return (code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff) || CP1252_EXTRA.includes(zeichen);
+  });
 }
 
 interface Stift {
@@ -67,7 +70,7 @@ function stuecke(teile: (string | Luecke)[]): Stueck[] {
       aus.push({ art: 'linie', breite: LINIE_BREITE[teil.breite] });
       continue;
     }
-    const text = winAnsi(typeof teil === 'string' ? teil : teil.wert);
+    const text = saeubere(typeof teil === 'string' ? teil : teil.wert);
     const fett = typeof teil !== 'string';
     for (const wort of text.split(/(?<= )/)) {
       if (wort) {
@@ -78,12 +81,33 @@ function stuecke(teile: (string | Luecke)[]): Stueck[] {
   return aus;
 }
 
+/** Teilt ein Wort, das breiter als die Zeile ist, sonst liefe es aus dem Blatt. */
+function teileWort(s: Stift, stueck: Stueck, groesse: number, maxBreite: number): Stueck[] {
+  if (stueck.art === 'linie') {
+    return [stueck];
+  }
+  const font = stueck.fett ? s.fett : s.normal;
+  if (font.widthOfTextAtSize(stueck.text.trimEnd(), groesse) <= maxBreite) {
+    return [stueck];
+  }
+  const aus: Stueck[] = [];
+  let text = '';
+  for (const zeichen of stueck.text) {
+    if (text && font.widthOfTextAtSize(text + zeichen, groesse) > maxBreite) {
+      aus.push({ ...stueck, text });
+      text = '';
+    }
+    text += zeichen;
+  }
+  return [...aus, { ...stueck, text }];
+}
+
 function absatz(s: Stift, teile: (string | Luecke)[], groesse: number, zeile: number): void {
   const maxX = A4.breite - RAND.rechts;
   let x = RAND.links;
   platz(s, zeile);
   let grundlinie = s.y - groesse;
-  for (const st of stuecke(teile)) {
+  for (const st of stuecke(teile).flatMap((stueck) => teileWort(s, stueck, groesse, maxX - RAND.links))) {
     const breite = st.art === 'linie' ? st.breite : (st.fett ? s.fett : s.normal).widthOfTextAtSize(st.text, groesse);
     const sichtbar = st.art === 'wort' ? (st.fett ? s.fett : s.normal).widthOfTextAtSize(st.text.trimEnd(), groesse) : breite;
     if (x + sichtbar > maxX && x > RAND.links) {
@@ -110,7 +134,7 @@ function einzeilig(s: Stift, text: string, groesse: number, fett: boolean, farbe
   platz(s, zeile);
   const font = fett ? s.fett : s.normal;
   // Lange Zeilen (Fusszeile) ebenfalls umbrechen
-  const woerter = winAnsi(text).split(' ');
+  const woerter = saeubere(text).split(' ');
   let zeileText = '';
   const maxBreite = A4.breite - RAND.links - RAND.rechts;
   const schreibe = (t: string) => {
@@ -142,7 +166,7 @@ function tabelle(s: Stift, kopf: string[], zeilen: string[][]): void {
     let x = RAND.links;
     zellen.forEach((zelle, i) => {
       s.seite.drawRectangle({ x, y: s.y - hoehe, width: spalten[i], height: hoehe, borderColor: SCHWARZ, borderWidth: 0.6 });
-      const text = winAnsi(zelle);
+      const text = saeubere(zelle);
       const font = fett ? s.fett : s.normal;
       const tx = i === 2 && !fett ? x + spalten[i] - 5 - font.widthOfTextAtSize(text, 9.5) : x + 5;
       s.seite.drawText(text, { x: tx, y: s.y - 14, size: 9.5, font, color: SCHWARZ });
@@ -170,26 +194,54 @@ function unterschriften(s: Stift, felder: string[]): void {
       }
       const x = RAND.links + j * (breite + luecke);
       s.seite.drawLine({ start: { x, y: s.y }, end: { x: x + breite, y: s.y }, thickness: 0.6, color: SCHWARZ });
-      s.seite.drawText(winAnsi(f), { x, y: s.y - 11, size: 8.5, font: s.normal, color: GRAU });
+      s.seite.drawText(saeubere(f), { x, y: s.y - 11, size: 8.5, font: s.normal, color: GRAU });
     });
     s.y -= 26;
   }
 }
 
+async function bettSchriftenEin(
+  pdf: PDFDocument, text: string, ladeSchrift?: () => Promise<Schriftpaket>,
+): Promise<{ normal: PDFFont; fett: PDFFont }> {
+  if (istWinAnsi(text)) {
+    return { normal: await pdf.embedFont(StandardFonts.Helvetica), fett: await pdf.embedFont(StandardFonts.HelveticaBold) };
+  }
+  if (!ladeSchrift) {
+    throw new ZeichenFehlen([...new Set(text)].filter((z) => !istWinAnsi(z)));
+  }
+  const paket = await ladeSchrift();
+  pdf.registerFontkit(paket.fontkit);
+  // Kein subset: fontkit 1.1.1 verliert dabei die meisten Zeichen. Der Text laesst sich dann noch
+  // kopieren, auf dem Papier fehlen aber Buchstaben. Die Dateien sind dafuer schon verkleinert.
+  const optionen = { subset: false };
+  const normal = await pdf.embedFont(paket.normal, optionen);
+  const kennt = new Set(normal.getCharacterSet());
+  const fehlend = [...new Set(text)].filter((z) => !kennt.has(z.codePointAt(0) ?? 0));
+  if (fehlend.length) {
+    throw new ZeichenFehlen(fehlend);
+  }
+  return { normal, fett: await pdf.embedFont(paket.fett, optionen) };
+}
+
 /**
  * Setzt die Bausteine als A4-PDF und gibt die Bytes zurück.
+ * `ladeSchrift` wird nur aufgerufen, wenn die Standardschrift nicht alle Zeichen kennt.
+ * Wirft {@link ZeichenFehlen}, wenn sich ein Zeichen gar nicht darstellen lässt.
  */
-export async function erzeugePdf(bausteine: Baustein[], titel: string): Promise<Uint8Array> {
+export async function erzeugePdf(
+  bausteine: Baustein[], titel: string, ladeSchrift?: () => Promise<Schriftpaket>,
+): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(winAnsi(titel));
+  const { normal, fett } = await bettSchriftenEin(pdf, saeubere(alsText(bausteine)), ladeSchrift);
+  pdf.setTitle(saeubere(titel));
   pdf.setCreator('schuldschein-generator.de');
   pdf.setProducer('schuldschein-generator.de');
   const s: Stift = {
     pdf,
     seite: pdf.addPage([A4.breite, A4.hoehe]),
     y: A4.hoehe - RAND.oben,
-    normal: await pdf.embedFont(StandardFonts.Helvetica),
-    fett: await pdf.embedFont(StandardFonts.HelveticaBold),
+    normal,
+    fett,
   };
   for (const b of bausteine) {
     if (b.art === 'titel') {

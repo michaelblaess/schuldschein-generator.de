@@ -28,8 +28,8 @@ export interface Angaben {
   zurueck: Tag | null;
   unbefristet: boolean;
   auszahlung: Auszahlung;
-  /** Prozent pro Jahr, null oder 0 heisst zinslos. */
-  zinssatz: number | null;
+  /** Prozent pro Jahr, null oder 0 heisst zinslos. "unklar" wird zur Luecke, nie zu "zinslos". */
+  zinssatz: number | null | 'unklar';
   rhythmus: Rhythmus;
   ersteRate: Tag | null;
   zweck: string;
@@ -106,6 +106,7 @@ const W = {
     aufKonto: 'per Überweisung auf das Konto ',
     barOderUeberweisung: 'in bar / per Überweisung',
     zweck: 'Das Darlehen dient folgendem Zweck: ',
+    zinssatz: 'Zinssatz',
     zinslos: 'Das Darlehen ist zinslos.',
     zinsVor: 'Das Darlehen wird mit ',
     zinsNach: ' % pro Jahr verzinst. Die Zinsen sind jeweils nach Ablauf eines Jahres und bei der Rückzahlung fällig.',
@@ -184,6 +185,7 @@ const W = {
     aufKonto: 'by bank transfer to the account ',
     barOderUeberweisung: 'in cash / by bank transfer',
     zweck: 'The loan is for the following purpose: ',
+    zinssatz: 'Interest rate',
     zinslos: 'The loan is interest-free.',
     zinsVor: 'The loan bears interest at ',
     zinsNach: ' % per year. Interest is due at the end of each year and upon repayment.',
@@ -294,6 +296,9 @@ function zinsSatz(a: Angaben, s: Sprache, vorlage: boolean): Teil[] {
   const w = W[s];
   if (vorlage) {
     return [w.zinsVorlage, l('', '', 'kurz'), w.zinsVorlageNach];
+  }
+  if (a.zinssatz === 'unklar') {
+    return [w.zinsVor, l('', w.zinssatz, 'kurz'), w.zinsNach];
   }
   if (!a.zinssatz) {
     return [w.zinslos];

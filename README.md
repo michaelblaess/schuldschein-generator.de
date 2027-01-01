@@ -40,7 +40,7 @@ Live at **[schuldschein-generator.de](https://schuldschein-generator.de)**, in G
 
 ## Tech
 
-Astro 7 (static), Tailwind 4, TypeScript. `pdf-lib` for the PDF, `docx` for the Word templates, `vanilla-cookieconsent` for the consent banner. Fonts are self-hosted via Fontsource (Barlow Semi Condensed, IBM Plex Mono).
+Astro 7 (static), Tailwind 4, TypeScript. `pdf-lib` for the PDF, `docx` for the Word templates, `vanilla-cookieconsent` for the consent banner. For names outside the Western European character set the PDF embeds Noto Sans (`@pdf-lib/fontkit`, loaded only then). Fonts are self-hosted via Fontsource (Barlow Semi Condensed, IBM Plex Mono).
 
 The contract text has exactly one source, `src/lib/vertrag.ts`. Preview, print, PDF, Word and the blank templates are all built from it, so they cannot drift apart.
 

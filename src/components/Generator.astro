@@ -52,7 +52,7 @@ const anwendung = {
             <input id="geber_adresse" name="geber_adresse" data-pflicht required autocomplete="off" placeholder={g.anschriftHinweis} />
           </div>
           <div class="reihe eng">
-            <div class="feld"><label for="geber_geburt">{g.geburt}<span class="klein">{g.freiwillig}</span></label><input id="geber_geburt" name="geber_geburt" type="date" /></div>
+            <div class="feld"><label for="geber_geburt">{g.geburt}<span class="klein">{g.freiwillig}</span></label><input id="geber_geburt" name="geber_geburt" type="date" aria-describedby="geber_geburt-fehler" /><div class="fehler" id="geber_geburt-fehler" hidden></div></div>
             <div class="feld"><label for="geber_ausweis">{g.ausweis}<span class="klein">{g.freiwillig}</span></label><input id="geber_ausweis" name="geber_ausweis" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" /></div>
           </div>
         </fieldset>
@@ -67,7 +67,7 @@ const anwendung = {
             <input id="nehmer_adresse" name="nehmer_adresse" data-pflicht required autocomplete="off" placeholder={g.anschriftHinweis} />
           </div>
           <div class="reihe eng">
-            <div class="feld"><label for="nehmer_geburt">{g.geburt}</label><input id="nehmer_geburt" name="nehmer_geburt" type="date" data-pflicht required /></div>
+            <div class="feld"><label for="nehmer_geburt">{g.geburt}</label><input id="nehmer_geburt" name="nehmer_geburt" type="date" aria-describedby="nehmer_geburt-fehler" data-pflicht required /><div class="fehler" id="nehmer_geburt-fehler" hidden></div></div>
             <div class="feld"><label for="nehmer_ausweis">{g.ausweis}</label><input id="nehmer_ausweis" name="nehmer_ausweis" maxlength="12" data-pflicht required autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="nehmer-hinweis" /></div>
           </div>
           <p class="hilfe" id="nehmer-hinweis">{g.nehmerHinweis}</p>
@@ -77,7 +77,7 @@ const anwendung = {
         <div class="feld">
           <label for="summe">{g.betrag}</label>
           <div class="betrag">
-            <input id="summe" name="summe" data-pflicht required inputmode="decimal" maxlength="10" autocomplete="off" aria-describedby="summe-worte summe-fehler" />
+            <input id="summe" name="summe" data-pflicht required inputmode="decimal" maxlength="14" autocomplete="off" aria-describedby="summe-worte summe-fehler" />
             <span aria-hidden="true">EUR</span>
           </div>
           <div class="hilfe" id="summe-worte" aria-live="polite"></div>
@@ -173,7 +173,7 @@ const anwendung = {
           <div class="feld"><label for="zeuge_adresse">{g.anschrift}</label><input id="zeuge_adresse" name="zeuge_adresse" form="beleg" autocomplete="off" placeholder={g.anschriftHinweis} /></div>
         </div>
         <div class="reihe">
-          <div class="feld"><label for="zeuge_geburt">{g.geburt}</label><input id="zeuge_geburt" name="zeuge_geburt" type="date" form="beleg" /></div>
+          <div class="feld"><label for="zeuge_geburt">{g.geburt}</label><input id="zeuge_geburt" name="zeuge_geburt" type="date" aria-describedby="zeuge_geburt-fehler" form="beleg" /><div class="fehler" id="zeuge_geburt-fehler" hidden></div></div>
           <div class="feld"><label for="zeuge_ausweis">{g.ausweis}</label><input id="zeuge_ausweis" name="zeuge_ausweis" maxlength="12" form="beleg" autocomplete="off" autocapitalize="characters" spellcheck="false" /></div>
         </div>
         <p class="hilfe">{g.zeugeHinweis}</p>
@@ -213,6 +213,7 @@ const anwendung = {
       </div>
       <span id="stand-text"></span>
     </div>
+    <p class="fehler aktion-meldung" id="aktion-meldung" role="alert" hidden></p>
     <button class="knopf zwei" type="button" id="drucken">{g.drucken}</button>
     <button class="knopf" type="button" id="pdf" data-text={g.pdf} data-laeuft={g.pdfLaeuft}>{g.pdf}</button>
   </div>

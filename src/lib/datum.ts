@@ -30,6 +30,7 @@ export function plusMonate(start: Tag, monate: number): Tag {
 
 /**
  * Liest "JJJJ-MM-TT" aus einem Datumsfeld. Gibt null zurück, wenn der Tag nicht existiert.
+ * Jahre vor 1000 sind noch nicht fertig getippt: der Browser meldet bei "2" schon das Jahr 0002.
  */
 export function leseIso(wert: string): Tag | null {
   const treffer = /^(\d{4})-(\d{2})-(\d{2})$/.exec(wert.trim());
@@ -37,7 +38,7 @@ export function leseIso(wert: string): Tag | null {
     return null;
   }
   const [jahr, monat, tag] = treffer.slice(1).map(Number);
-  if (monat < 1 || monat > 12 || tag < 1 || tag > tageImMonat(jahr, monat)) {
+  if (jahr < 1000 || monat < 1 || monat > 12 || tag < 1 || tag > tageImMonat(jahr, monat)) {
     return null;
   }
   return { jahr, monat, tag };

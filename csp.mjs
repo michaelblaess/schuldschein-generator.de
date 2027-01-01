@@ -17,7 +17,7 @@ export default function csp() {
         for (const datei of readdirSync(ordner, { recursive: true })) {
           if (!datei.endsWith('.html')) continue;
           const html = readFileSync(ordner + datei, 'utf8');
-          for (const [, attribute, inhalt] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
+          for (const [, attribute, inhalt] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script[^>]*>/gi)) {
             // Datenbloecke wie JSON-LD fuehrt der Browser nicht aus
             if (/\ssrc=|json/.test(attribute) || '' === inhalt) continue;
             hashes.add(`'sha256-${createHash('sha256').update(inhalt).digest('base64')}'`);

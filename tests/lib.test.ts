@@ -1,10 +1,15 @@
+import { readFileSync } from 'node:fs';
+import fontkit from '@pdf-lib/fontkit';
 import { describe, expect, it } from 'vitest';
 import { formatiereBetrag, leseBetrag } from '../src/lib/betrag';
 import { formatiereTag, heute, leseIso, plusMonate } from '../src/lib/datum';
 import { formatiereIban, istGueltigeIban } from '../src/lib/iban';
-import { ratenplan } from '../src/lib/raten';
+import { erzeugePdf, istWinAnsi, ZeichenFehlen } from '../src/lib/pdf';
+import { HOECHSTZAHL_RATEN, ratenEinwand, ratenplan } from '../src/lib/raten';
 import { alsText, erzeugeVertrag, leereAngaben, type Angaben } from '../src/lib/vertrag';
 import { betragInWorten } from '../src/lib/zahlwort';
+import { saeubere } from '../src/lib/zeichen';
+import { leseZins } from '../src/lib/zins';
 
 describe('leseBetrag', () => {
   it.each([
@@ -22,6 +27,22 @@ describe('leseBetrag', () => {
 
   it.each(['', 'abc', '2,5,0', '2.50.0', '1,234'])('%s ist kein Betrag', (eingabe) => {
     expect(leseBetrag(eingabe)).toBeNull();
+  });
+
+  // Die Meldung nannte "2,500.50" als Beispiel, abgelehnt wurde es trotzdem
+  it.each([
+    ['2,500', 250000],
+    ['2,500.50', 250050],
+    ['1,234,567.89', 123456789],
+    ['2500.50', 250050],
+    ['2.500,50', 250050],
+  ])('%s auf der englischen Seite ergibt %i Cent', (eingabe, cent) => {
+    expect(leseBetrag(eingabe, 'en')).toBe(cent);
+  });
+
+  it('ab einer Milliarde gibt es keinen Betrag in Worten und damit keinen Betrag', () => {
+    expect(leseBetrag('999.999.999,99')).toBe(99_999_999_999);
+    expect(leseBetrag('1000000000')).toBeNull();
   });
 
   it('formatiert je Sprache', () => {
@@ -78,6 +99,7 @@ describe('Datum', () => {
     expect(leseIso('2027-12-31')).toEqual({ jahr: 2027, monat: 12, tag: 31 });
     expect(leseIso('2027-02-30')).toBeNull();
     expect(leseIso('')).toBeNull();
+    expect(leseIso('0002-01-01')).toBeNull();
   });
   it('heute folgt der Geräteuhr, nicht UTC', () => {
     // 01:30 Uhr am 1. Januar lokal, in UTC waere das je nach Zone noch der 31.12.
@@ -103,7 +125,73 @@ describe('IBAN', () => {
   });
 });
 
+describe('leseZins', () => {
+  it.each([['2,5', 2.5], ['2.5', 2.5], ['3', 3], ['5,5 %', 5.5], ['5,5 Prozent', 5.5], ['4 % p. a.', 4], ['0', 0]])('%s', (eingabe, zahl) => {
+    expect(leseZins(eingabe)).toBe(zahl);
+  });
+  it('leer ist zinslos, Unklares nie', () => {
+    expect(leseZins('  ')).toBeNull();
+    for (const e of ['zwei', '5,5,5', '100', '-1', '1e1', '0x10', '0,0001', '2-3']) {
+      expect(leseZins(e)).toBe('unklar');
+    }
+  });
+});
+
+describe('saeubere', () => {
+  it('setzt zerlegte Umlaute zusammen und entfernt Unsichtbares', () => {
+    expect(saeubere('Mu\u0308ller')).toBe('M\u00fcller');
+    expect(saeubere('Wei\u00adss\u200b\u202fA\u2011B')).toBe('Weiss A-B');
+  });
+});
+
+describe('PDF', () => {
+  const schrift = (datei: string) => readFileSync(new URL(`../src/assets/schrift/${datei}`, import.meta.url));
+  const lade = async () => ({ fontkit, normal: schrift('NotoSans_400Regular.ttf'), fett: schrift('NotoSans_700Bold.ttf') });
+  const mitName = (name: string) => {
+    const a = beispiel();
+    a.nehmer.name = name;
+    return erzeugeVertrag(a, 'kompakt', 'de');
+  };
+
+  it('lädt für gewöhnliche Namen keine Schrift nach', async () => {
+    let geladen = false;
+    await erzeugePdf(mitName('J\u00f6rg Wei\u00df'), 't', async () => { geladen = true; return lade(); });
+    expect(geladen).toBe(false);
+  });
+  // Frueher wurde daraus "GRO?MANN", "Sahin" und "????"
+  it.each(['GRO\u1e9eMANN', '\u015eahin', '\u0141ukasz', '\u0418\u0432\u0430\u043d', 'Nguy\u1ec5n'])('bettet für %s die Schrift ein', async (name) => {
+    expect(istWinAnsi(name)).toBe(false);
+    const bytes = await erzeugePdf(mitName(name), 't', lade);
+    // Ganze Schrift eingebettet: Mit subset fehlten im Ausdruck die meisten Buchstaben (rund 19 KB)
+    expect(bytes.length).toBeGreaterThan(80_000);
+  });
+  it('bricht ab, statt ein Zeichen zu ersetzen', async () => {
+    await expect(erzeugePdf(mitName('\u5f20\u4f1f'), 't', lade)).rejects.toThrow(ZeichenFehlen);
+    await expect(erzeugePdf(mitName('\u015eahin'), 't')).rejects.toThrow(ZeichenFehlen);
+  });
+});
+
 describe('ratenplan', () => {
+  const tag = (jahr: number, monat = 1) => ({ jahr, monat, tag: 1 });
+  // Frueher brach der Plan nach 120 Raten still ab
+  it('15 Jahre monatlich reichen bis zum Enddatum', () => {
+    const plan = ratenplan(3_000_000, 'monatlich', tag(2027, 2), tag(2042));
+    expect(plan.length).toBe(180);
+    expect(plan[179].faellig).toEqual(tag(2042));
+  });
+  it('zu viele oder leere Raten ergeben keinen Plan', () => {
+    expect(ratenplan(3_000_000, 'monatlich', tag(2027, 2), tag(2057)).length).toBe(HOECHSTZAHL_RATEN);
+    expect(ratenplan(3_000_000, 'monatlich', tag(2027), tag(2057))).toEqual([]);
+    expect(ratenplan(5, 'monatlich', tag(2027), tag(2028))).toEqual([]);
+  });
+  it('nennt den Einwand', () => {
+    expect(ratenEinwand('einmal', true, 100, null, null)).toBeNull();
+    expect(ratenEinwand('monatlich', true, 100, tag(2027), null)).toBe('ohne-ende');
+    expect(ratenEinwand('monatlich', false, 100, tag(2029), tag(2028))).toBe('reihenfolge');
+    expect(ratenEinwand('monatlich', false, 300_000, tag(2027), tag(2060))).toBe('zu-viele');
+    expect(ratenEinwand('monatlich', false, 300_000, tag(2027), tag(2028))).toBeNull();
+    expect(ratenEinwand('monatlich', false, 300_000, null, tag(2028))).toBeNull();
+  });
   it('verteilt den Rest auf die letzte Rate', () => {
     const plan = ratenplan(100000, 'monatlich', { jahr: 2026, monat: 10, tag: 1 }, { jahr: 2026, monat: 12, tag: 1 });
     expect(plan.map((r) => r.cent)).toEqual([33333, 33333, 33334]);
@@ -180,6 +268,14 @@ describe('erzeugeVertrag', () => {
     a.zinssatz = 3.5;
     expect(alsText(erzeugeVertrag(a, 'kompakt', 'de'))).toContain('Das Darlehen wird mit 3,5 % pro Jahr verzinst.');
     expect(alsText(erzeugeVertrag(a, 'kompakt', 'en'))).toContain('The loan bears interest at 3.5 % per year.');
+  });
+
+  it('ein unklarer Zinssatz wird zur Lücke, nicht zu "zinslos"', () => {
+    const a = beispiel();
+    a.zinssatz = 'unklar';
+    const text = alsText(erzeugeVertrag(a, 'kompakt', 'de'));
+    expect(text).not.toContain('zinslos');
+    expect(text).toContain('wird mit ____ % pro Jahr verzinst');
   });
 
   it('unbefristet nennt die Kündigungsfrist', () => {
