@@ -28,9 +28,8 @@ const anwendung = {
 };
 ---
 <script type="application/ld+json" set:html={JSON.stringify(anwendung)} />
-<p class="vorzeile nicht-drucken">{g.claim}</p>
 <h1 class="seite-titel nicht-drucken">{g.titel}</h1>
-<p class="lead nicht-drucken"><span class="zeile">{g.lead}</span> <span class="zeile">{g.leadZwei}</span></p>
+<p class="lead breit nicht-drucken"><span class="zeile"><b>{g.claim}.</b> {g.lead}</span> <span class="zeile">{g.leadZwei}</span></p>
 <div class="haftung gross nicht-drucken" role="note">
   <b>{t(sprache, 'haftung.kurz')}</b>
   <span>{t(sprache, 'haftung.lang')}</span>
