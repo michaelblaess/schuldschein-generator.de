@@ -53,7 +53,7 @@ export const THEMEN: Thema[] = [
     absaetze: {
       de: [
         `Für den Darlehensvertrag unter Privatleuten gibt es keine Formvorschrift. Die Schriftform verlangt das Gesetz nur beim Verbraucherdarlehen, also wenn ein Unternehmer Geld verleiht. ${g('§ 492 BGB', 'bgb/__492')}`,
-        `Ein Schuldanerkenntnis dagegen muss schriftlich sein, die elektronische Form ist ausgeschlossen. Ein PDF per E-Mail oder eine eingescannte Unterschrift reicht dafür nicht. ${g('§ 781 BGB', 'bgb/__781')} ${g('§ 126 BGB', 'bgb/__126')}`,
+        `Ein Schuldanerkenntnis dagegen muss schriftlich sein, die elektronische Form ist ausgeschlossen. Eine PDF-Datei per E-Mail oder eine eingescannte Unterschrift reicht dafür nicht. ${g('§ 781 BGB', 'bgb/__781')} ${g('§ 126 BGB', 'bgb/__126')}`,
         `Eine unterschriebene Privaturkunde beweist voll, dass die Erklärung von dem stammt, der unterschrieben hat. ${g('§ 416 ZPO', 'zpo/__416')}`,
       ],
       en: [

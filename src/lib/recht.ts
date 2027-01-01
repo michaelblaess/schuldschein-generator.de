@@ -127,14 +127,14 @@ export const DATENSCHUTZ: Zweisprachig = {
         titel: 'Das Wichtigste zuerst',
         nurOhneZaehlung: true,
         absaetze: [
-          'Was Sie in den Generator eintragen, wird ausschließlich in Ihrem Browser verarbeitet und nie an diesen Server oder an Dritte geschickt. Auch das PDF entsteht in Ihrem Browser. Es gibt keine Reichweitenmessung, keine Werbung und keine Benutzerkonten und deshalb auch keinen Einwilligungsbanner. Was Sie über das Feedback-Formular schicken, wird dagegen gespeichert, siehe Abschnitt "Feedback". Auf der Feedback-Seite lädt das Formular beim ersten Klick Google reCAPTCHA gegen Spam, siehe Abschnitt "Google reCAPTCHA".',
+          'Was Sie in den Generator eintragen, wird ausschließlich in Ihrem Browser verarbeitet und nie an diesen Server oder an Dritte geschickt. Auch die PDF-Datei entsteht in Ihrem Browser. Es gibt keine Reichweitenmessung, keine Werbung und keine Benutzerkonten und deshalb auch keinen Einwilligungsbanner. Was Sie über das Feedback-Formular schicken, wird dagegen gespeichert, siehe Abschnitt "Feedback". Auf der Feedback-Seite lädt das Formular beim ersten Klick Google reCAPTCHA gegen Spam, siehe Abschnitt "Google reCAPTCHA".',
         ],
       },
       {
         titel: 'Das Wichtigste zuerst',
         nurMitZaehlung: true,
         absaetze: [
-          'Was Sie in den Generator eintragen, wird ausschließlich in Ihrem Browser verarbeitet und nie an diesen Server oder an Dritte geschickt, auch nicht an Google. Auch das PDF entsteht in Ihrem Browser. Nur wenn Sie zustimmen, misst Google Analytics, welche Seiten besucht und welche Vorlagen heruntergeladen werden und ob ein Schuldschein als PDF gespeichert oder gedruckt wird. Es gibt keine Werbung und keine Benutzerkonten. Was Sie über das Feedback-Formular schicken, wird dagegen gespeichert, siehe Abschnitt "Feedback". Auf der Feedback-Seite lädt das Formular beim ersten Klick Google reCAPTCHA gegen Spam, siehe Abschnitt "Google reCAPTCHA".',
+          'Was Sie in den Generator eintragen, wird ausschließlich in Ihrem Browser verarbeitet und nie an diesen Server oder an Dritte geschickt, auch nicht an Google. Auch die PDF-Datei entsteht in Ihrem Browser. Nur wenn Sie zustimmen, misst Google Analytics, welche Seiten besucht und welche Vorlagen heruntergeladen werden und ob ein Schuldschein als PDF gespeichert oder gedruckt wird. Es gibt keine Werbung und keine Benutzerkonten. Was Sie über das Feedback-Formular schicken, wird dagegen gespeichert, siehe Abschnitt "Feedback". Auf der Feedback-Seite lädt das Formular beim ersten Klick Google reCAPTCHA gegen Spam, siehe Abschnitt "Google reCAPTCHA".',
         ],
       },
       {
@@ -153,7 +153,7 @@ export const DATENSCHUTZ: Zweisprachig = {
       {
         titel: 'Formulareingaben und PDF',
         absaetze: [
-          'Namen, Anschriften, Beträge und alle anderen Angaben im Generator und in der Quittung verlassen Ihr Gerät nicht. Die Vorschau, das PDF und der Ausdruck werden vollständig im Browser erzeugt. Es gibt keine Stelle, an der diese Daten auf dem Server ankommen könnten.',
+          'Namen, Anschriften, Beträge und alle anderen Angaben im Generator und in der Quittung verlassen Ihr Gerät nicht. Die Vorschau, die PDF-Datei und der Ausdruck werden vollständig im Browser erzeugt. Es gibt keine Stelle, an der diese Daten auf dem Server ankommen könnten.',
         ],
       },
       {

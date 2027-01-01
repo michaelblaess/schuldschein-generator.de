@@ -42,7 +42,7 @@ export const NEWS: Meldung[] = [
         'Ein Zinssatz wie "5,5 Prozent" wird jetzt erkannt, vorher stand im Vertrag "zinslos"',
         'Eine falsche IBAN wird deutlich gemeldet, statt im Vertrag zu fehlen',
         'Raten ohne festes Enddatum ergeben keinen Satz mit Lücken mehr',
-        'Namen wie Şahin, Łukasz oder GROẞMANN stehen richtig im PDF',
+        'Namen wie Şahin, Łukasz oder GROẞMANN stehen richtig in der PDF-Datei',
         'Der Verzugszins ist auf dem Stand vom 01.01.2027',
         'Auf kleinen Handys läuft nichts mehr über den Rand',
       ],
